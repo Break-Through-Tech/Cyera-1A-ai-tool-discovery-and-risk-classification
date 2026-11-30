@@ -11,7 +11,7 @@ Build on the `frontend` branch against the existing FastAPI backend. Start local
 - [x] Verify backend suite: 499 tests and 7 subtests passed; live test skipped.
 - [x] Draft frontend PRD, integration map, and this roadmap.
 - [ ] Review PRD and incorporate design handoff.
-- [ ] Implement frontend. No application code has been created yet.
+- [ ] Implement frontend. Milestone 1 shell built on `frontend-shell`; awaiting review.
 
 ## Working agreement
 
@@ -31,12 +31,12 @@ Deliverable: reviewed design-to-data map and revised PRD. Dependency: design han
 
 ## Milestone 1 — Application foundation and backend connection
 
-- [ ] Scaffold Next.js, React, TypeScript, styling, package lock, and quality commands in `frontend/`.
-- [ ] Create design tokens and only the primitives needed by initial screens.
+- [x] Scaffold Next.js, React, TypeScript, styling, package lock, and quality commands in `frontend/`.
+- [x] Create design tokens and only the primitives needed by initial screens.
 - [ ] Build responsive navigation and page layout from the supplied design.
-- [ ] Configure server-only `BACKEND_URL` and an allowlisted same-origin API bridge.
-- [ ] Generate OpenAPI types; implement shared fetch/error handling and query serialization.
-- [ ] Add query provider, safe backend-unavailable state, and local setup instructions.
+- [x] Configure server-only `BACKEND_URL` and an allowlisted same-origin API bridge.
+- [x] Generate OpenAPI types; implement shared fetch/error handling and query serialization.
+- [x] Add query provider, safe backend-unavailable state, and local setup instructions.
 
 Backend connection: `GET /health`, `/openapi.json`; FastAPI remains the source of application data. Exit: local frontend reaches the actual backend, secrets remain server-side, and navigation/error handling works. Review the shell and explain browser → bridge → FastAPI before proceeding.
 

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Design tokens from the Figma dashboard mockup */
+@theme {
+  /* Interface colors */
+  --color-canvas: #0c0817;
+  --color-surface: #140e26;
+  --color-surface-raised: #2a1f4d;
+  --color-line: #241c3d;
+  --color-line-strong: #3a3060;
+  --color-ink: #ffffff;
+  --color-muted: #a49cc2;
+  --color-faint: #6b6387;
+  --color-accent: #c4b5fd;
+  --color-accent-strong: #6d4fe0;
+
+  /* Data colors: use only for risk tiers and approval status */
+  --color-risk-high: #f87171;
+  --color-risk-high-bg: #3a1518;
+  --color-risk-medium: #fbbf24;
+  --color-risk-medium-bg: #33270d;
+  --color-risk-low: #4ade80;
+  --color-risk-low-bg: #12301f;
+
+  --font-sans: var(--font-arimo), ui-sans-serif, system-ui, sans-serif;
+}
