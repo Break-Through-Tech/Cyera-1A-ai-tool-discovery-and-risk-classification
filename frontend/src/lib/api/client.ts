@@ -98,7 +98,7 @@ async function request<T>(
   method: "GET" | "POST",
   path: string,
   { query, body, signal }: RequestOptions = {},
-): Promise<T> {
+): Promise<{ data: T; status: number }> {
   const init: RequestInit = { method, signal, cache: "no-store" };
   if (body instanceof FormData) {
     init.body = body; // the browser sets the multipart boundary
@@ -143,12 +143,15 @@ async function request<T>(
       "The server returned an unexpected response.",
     );
   }
-  return data as T;
+  return { data: data as T, status: res.status };
 }
 
 export const api = {
-  get: <T>(path: string, options?: Omit<RequestOptions, "body">) =>
-    request<T>("GET", path, options),
-  post: <T>(path: string, options?: RequestOptions) =>
+  get: async <T>(path: string, options?: Omit<RequestOptions, "body">) =>
+    (await request<T>("GET", path, options)).data,
+  post: async <T>(path: string, options?: RequestOptions) =>
+    (await request<T>("POST", path, options)).data,
+  /** Like post, but also returns the HTTP status (e.g. 201 created vs 200 duplicate). */
+  postWithStatus: <T>(path: string, options?: RequestOptions) =>
     request<T>("POST", path, options),
 };

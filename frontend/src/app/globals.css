@@ -24,3 +24,8 @@
 
   --font-sans: var(--font-arimo), ui-sans-serif, system-ui, sans-serif;
 }
+/* Indeterminate progress bar for uploads (no real progress is reported). */
+@keyframes upload-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}

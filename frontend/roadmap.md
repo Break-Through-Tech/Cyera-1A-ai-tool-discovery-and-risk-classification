@@ -58,13 +58,28 @@ Backend connection: `GET /health`, `/openapi.json`; FastAPI remains the source o
 ## Milestone 2 — Complete upload and Batch workflow
 
 - [ ] Build paginated dataset directory and accessible CSV upload.
-- [ ] Add schema help, selected-file state, indeterminate upload/analysis state, and duplicate-submission prevention.
-- [ ] Render line/field validation errors and duplicate-upload outcomes.
-- [ ] Build Batch detail showing filename, event count, period, latest attempt, and latest successful Run.
-- [ ] Handle successful HTTP upload with failed analysis distinctly from failed ingestion.
+- [x] Add schema help, selected-file state, indeterminate upload/analysis state, and duplicate-submission prevention.
+- [x] Render line/field validation errors and duplicate-upload outcomes.
+- [x] Build Batch detail showing filename, event count, period, latest attempt, and latest successful Run.
+- [x] Handle successful HTTP upload with failed analysis distinctly from failed ingestion.
 - [ ] Recover from connection loss without automatically repeating a write.
 
 Backend connection: `GET/POST /batches`, `GET /batches/{batch_id}`. ML connection: creation triggers identity → website evidence → AI → category → contextual risk before responding. Exit: demonstrate valid, invalid, duplicate, and analysis-failed uploads plus reopening a Batch. This is the first complete product slice.
+
+**Verified November 30, 2026** (headless Chrome; scratch backends unless noted):
+
+- Real end-to-end on the local app: `data/synthetic_enterprise_activity/v1/activity.csv` (265 events) uploaded through the UI in 11.5s, 10s of it analysis. Result: 10 applications, 7 AI, High/Medium/Lower tiers. The AI judge ran (an observed tool outside the catalog was determined AI). Well under the bridge's 5-minute fetch limit.
+- Invalid CSV: "rejected, no dataset created" with line/field reasons. Duplicate bytes: 200 and "already uploaded". No file: button disabled.
+- Slow upload (fake backend, 4s): pending message, indeterminate bar and disabled button. Three rapid clicks sent one POST.
+- Failed analysis (fake backend): "Upload saved, but analysis failed during AI determination". Directory shows "Analysis failed · Earlier results still available". Batch detail keeps the earlier successful run separate from the failed latest attempt.
+- Batch detail: facts, latest attempt, latest successful analysis, history (newest first), "Dataset not found" for a bad ID, no sideways scroll at 375px.
+- Multipart upload through the bridge works (open item from Milestone 1).
+
+**Still incomplete:**
+
+- Directory pagination: the offset logic, invalid `?page=` and past-the-end page are verified. Previous/Next were never exercised because fewer than 21 datasets existed.
+- Connection loss: the "may still have been processed, check the list" message is implemented, and writes are never retried. A dropped connection mid-upload was not simulated.
+- Run history shows the latest 50 attempts only. Paging and the reanalysis action belong to Milestone 3.
 
 ## Milestone 3 — Run history and shared findings scope
 
