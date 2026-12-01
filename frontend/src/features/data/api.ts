@@ -77,14 +77,37 @@ export function useRun(runId: string | null) {
   });
 }
 
-/** GET /batches/{batch_id}/runs: newest attempts first (first page only for now). */
-export function useRunHistory(batchId: string) {
+export const HISTORY_PAGE_SIZE = 10;
+
+/** GET /batches/{batch_id}/runs: one page of attempts, newest first. */
+export function useRunHistory(batchId: string, offset: number) {
   return useQuery({
-    queryKey: ["batches", "runs", batchId],
+    queryKey: ["batches", "runs", batchId, { offset }],
     queryFn: ({ signal }) =>
       api.get<RunPage>(`/batches/${encodeURIComponent(batchId)}/runs`, {
-        query: { limit: 50, offset: 0 },
+        query: { limit: HISTORY_PAGE_SIZE, offset },
         signal,
       }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * POST /batches/{batch_id}/runs. The backend runs the whole analysis again
+ * before responding. Never retried automatically: a retry could start
+ * another analysis.
+ */
+export function useReanalyze(batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<Run>(`/batches/${encodeURIComponent(batchId)}/runs`),
+    // Refresh the dataset, its history and the directory after any outcome.
+    // After a lost connection the server may still have finished the run.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: batchKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["runs"] }),
+      ]),
   });
 }

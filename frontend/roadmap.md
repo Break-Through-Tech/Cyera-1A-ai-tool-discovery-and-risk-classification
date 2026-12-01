@@ -83,14 +83,30 @@ Backend connection: `GET/POST /batches`, `GET /batches/{batch_id}`. ML connectio
 
 ## Milestone 3 — Run history and shared findings scope
 
-- [ ] Build Run history and explicit reanalysis action.
+- [x] Build Run history and explicit reanalysis action.
 - [ ] Display running/succeeded/failed outcomes, failure phase, versions, and timestamps.
 - [ ] Handle already-running conflicts and uncertain request outcomes.
-- [ ] Add Batch/Run selection and UTC date scope in URL state.
-- [ ] Preserve historical Run links and distinguish latest attempt from latest success.
-- [ ] Implement shared coverage, warning, no-data, and no-successful-results components.
+- [x] Add Batch/Run selection and UTC date scope in URL state.
+- [x] Preserve historical Run links and distinguish latest attempt from latest success.
+- [x] Implement shared coverage, warning, no-data, and no-successful-results components.
 
 Backend connection: `GET /batches/{id}/runs`, `POST /batches/{id}/runs`, `GET /runs/{id}`, scoped read envelopes. Exit: inspect two Runs without confusing their results, and retain an earlier successful result after a later failure.
+
+**Verified November 30, 2026** (headless Chrome against scratch backends; the real local database was not used):
+
+- Reanalysis: success becomes the new "Current" attempt. A failed reanalysis (fake backend) keeps the earlier successful attempt as Current. A 409 `run_in_progress` shows "An analysis is already running". Three rapid clicks sent one POST.
+- History: 10 attempts per page with Newer and Older via `?history=`. Tested with 12 attempts, including a past-the-end page. Each successful attempt links to `/overview?run_ids=<run>`.
+- Scope bar on Overview, AI Inventory and Risk: dataset checklist, UTC date range (inclusive days become an exclusive `end`), pinned-run chips, and Reset. The scope is kept in the URL and carried between findings tabs. A pin from a deselected dataset is dropped to avoid a 422. Date helpers pass 11 unit checks.
+- Coverage on Overview from `GET /overview` `scope`: which attempt each dataset used ("latest successful" or "pinned"), newest attempt status, time window, observed range and backend warnings (including a real `exact_event_overlap`).
+- States: no datasets, no successful runs, and scope errors 404 (`batch_not_found`, `run_not_found`), 409 (`run_not_succeeded`) and 422 (`outside_selected_batches`, `multiple_runs_for_batch`, `not_after_start`). Each has plain text and a way to clear the selection.
+- Exit checks: default (attempt #12) and pinned (attempt #1) views are labelled differently and cached separately. An earlier success stays selected after a newer failure (fake backend coverage plus the Milestone 2 dataset page).
+
+**Still incomplete:**
+
+- The "running" status was never observed live, because analysis finishes before the backend responds. Failure phase, versions and timestamps are verified.
+- Uncertain outcomes: the dropped-connection message for reanalysis is implemented but not simulated (the same gap as Milestone 2). 409 is verified.
+- Exit check "two runs without confusing their results" is verified for which run is selected. Metrics per run arrive with Milestone 4.
+- Coverage components are shown on Overview only. AI Inventory and Risk will reuse them with `/applications` and `/contexts` in Milestones 5 and 6.
 
 ## Milestone 4 — Overview connected to real findings
 

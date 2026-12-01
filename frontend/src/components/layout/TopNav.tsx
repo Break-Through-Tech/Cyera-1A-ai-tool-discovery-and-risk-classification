@@ -1,17 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { SCOPE_KEYS } from "@/lib/scope";
 import { BackendStatusLabel } from "./BackendStatus";
 
+// Findings tabs share one scope; moving between them keeps it.
 const tabs = [
-  { href: "/overview", label: "Overview" },
-  { href: "/data", label: "Data" },
-  { href: "/tools", label: "AI Inventory" },
-  { href: "/risk", label: "Risk" },
+  { href: "/overview", label: "Overview", findings: true },
+  { href: "/data", label: "Data", findings: false },
+  { href: "/tools", label: "AI Inventory", findings: true },
+  { href: "/risk", label: "Risk", findings: true },
 ];
+const FINDINGS_PATHS = tabs.filter((t) => t.findings).map((t) => t.href);
 
-export default function TopNav() {
+/** Reads the current scope from the URL. Must sit inside <Suspense> (see layout). */
+export function TopNavWithScope() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  let scopeSearch = "";
+  if (FINDINGS_PATHS.includes(pathname)) {
+    const kept = new URLSearchParams();
+    for (const key of SCOPE_KEYS) params.getAll(key).forEach((v) => kept.append(key, v));
+    const s = kept.toString();
+    scopeSearch = s ? `?${s}` : "";
+  }
+  return <TopNav scopeSearch={scopeSearch} />;
+}
+
+export default function TopNav({ scopeSearch = "" }: { scopeSearch?: string }) {
   const pathname = usePathname();
 
   return (
@@ -41,7 +58,7 @@ export default function TopNav() {
             return (
               <li key={tab.href} className="shrink-0">
                 <Link
-                  href={tab.href}
+                  href={tab.findings ? `${tab.href}${scopeSearch}` : tab.href}
                   aria-current={active ? "page" : undefined}
                   className={`block border-b-2 py-1.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     active

@@ -8,19 +8,26 @@ import {
   formatDuration,
 } from "@/lib/format/datetime";
 import { phaseLabel } from "@/lib/format/labels";
-import { useBatch, useRun, useRunHistory, type Run } from "./api";
+import { useBatch, useRun, type Run } from "./api";
+import ReanalyzePanel from "./ReanalyzePanel";
+import RunHistory from "./RunHistory";
 import { RunBadge } from "./RunStatus";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export default function BatchDetail({ batchId }: { batchId: string }) {
+export default function BatchDetail({
+  batchId,
+  historyPage,
+}: {
+  batchId: string;
+  historyPage: number;
+}) {
   const batch = useBatch(batchId);
   const latest = batch.data?.latest_run ?? null;
   const successId = batch.data?.latest_successful_run_id ?? null;
   // Only fetch the successful run separately when it isn't the latest attempt.
   const success = useRun(successId && successId !== latest?.run_id ? successId : null);
-  const history = useRunHistory(batchId);
 
   const back = (
     <Link href="/data" className={`text-sm text-accent underline-offset-4 hover:underline ${focusRing}`}>
@@ -102,45 +109,15 @@ export default function BatchDetail({ batchId }: { batchId: string }) {
         />
       </div>
 
-      <section aria-labelledby="history-title" className="mt-8">
-        <h2 id="history-title" className="font-bold">Analysis history</h2>
-        {history.isPending ? (
-          <p role="status" className="mt-2 text-sm text-muted">Loading history…</p>
-        ) : history.isError ? (
-          <p role="alert" className="mt-2 text-sm text-muted">History couldn&apos;t load: {history.error.message}</p>
-        ) : (
-          <div className="mt-3 overflow-x-auto rounded-lg border border-line">
-            <table className="w-full min-w-[560px] whitespace-nowrap text-left text-sm">
-              <caption className="sr-only">Analysis attempts, newest first</caption>
-              <thead className="bg-surface text-xs text-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-normal">Attempt</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Status</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Started</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Duration</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.data.items.map((run) => (
-                  <tr key={run.run_id} className="border-t border-line">
-                    <td className="px-4 py-3">#{run.attempt_number}</td>
-                    <td className="px-4 py-3"><RunBadge run={run} /></td>
-                    <td className="px-4 py-3 text-muted">{formatDateTime(run.started_at)}</td>
-                    <td className="px-4 py-3 text-muted tabular-nums">
-                      {formatDuration(run.started_at, run.completed_at) ?? "–"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {history.data.total > history.data.items.length && (
-              <p className="border-t border-line px-4 py-2 text-xs text-faint">
-                Showing the latest {history.data.items.length} of {formatCount(history.data.total)} attempts.
-              </p>
-            )}
-          </div>
-        )}
-      </section>
+      <div className="mt-6">
+        <ReanalyzePanel batch={b} />
+      </div>
+
+      <RunHistory
+        batchId={b.batch_id}
+        page={historyPage}
+        latestSuccessfulRunId={b.latest_successful_run_id}
+      />
     </>
   );
 }

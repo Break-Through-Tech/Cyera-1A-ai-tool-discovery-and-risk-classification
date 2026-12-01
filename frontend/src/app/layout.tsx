@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Arimo } from "next/font/google";
 import "./globals.css";
-import TopNav from "@/components/layout/TopNav";
+import { Suspense } from "react";
+import TopNav, { TopNavWithScope } from "@/components/layout/TopNav";
 import BackendStatus from "@/components/layout/BackendStatus";
 import Providers from "./providers";
 
@@ -20,7 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${arimo.variable} h-full antialiased`}>
       <body className="min-h-full bg-canvas font-sans text-ink">
         <Providers>
-          <TopNav />
+          {/* useSearchParams needs Suspense; the fallback is the same nav without scope. */}
+          <Suspense fallback={<TopNav />}>
+            <TopNavWithScope />
+          </Suspense>
           <main className="mx-auto w-full max-w-300 px-6 py-7">
             <BackendStatus />
             {children}
