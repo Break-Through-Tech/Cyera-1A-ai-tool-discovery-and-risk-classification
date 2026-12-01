@@ -110,13 +110,29 @@ Backend connection: `GET /batches/{id}/runs`, `POST /batches/{id}/runs`, `GET /r
 
 ## Milestone 4 — Overview connected to real findings
 
-- [ ] Render backend headline metrics and count definitions.
-- [ ] Add AI/risk distributions, department/category breakdowns, and unresolved-stage indicators.
-- [ ] Add time trends while preserving uncovered/null buckets.
+- [x] Render backend headline metrics and count definitions.
+- [x] Add AI/risk distributions, department/category breakdowns, and unresolved-stage indicators.
+- [x] Add time trends while preserving uncovered/null buckets.
 - [ ] Link relevant summaries to filtered application/context listings as those destinations land.
-- [ ] Verify totals use full backend aggregations, not loaded table rows.
+- [x] Verify totals use full backend aggregations, not loaded table rows.
 
 Backend connection: `GET /overview`. Exit: values agree with the API for the selected scope; filters, empty states, coverage warnings, keyboard use, and narrow layout behave correctly. No mock values in the connected product.
+
+**Verified December 1, 2026** (headless Chrome on the real local app with the 265-event synthetic dataset unless noted):
+
+- An automated cross-check read every number on the page and compared it with `GET /overview` for the same scope. All 10 sections matched in 3 scopes: default, a Sep 20–30 date window and a pinned run. That is 318 values with zero mismatches. Every number comes from backend aggregations, and the page computes no totals of its own except shares.
+- Each metric names its unit (tools, events or usage contexts) and has a "What counts" disclosure with the backend's exact `count_definitions` text.
+- Risk tiers and approval status use the red/amber/green tokens with text labels. The backend caveats are shown on the page ("Lower does not mean safe", "unknown is not unapproved"). Unresolved stages have no total, because they overlap.
+- The per-dataset table has no total row, because observed tools are batch-scoped.
+- Trend: 30 daily points. Uncovered buckets (scratch backend with two datasets weeks apart: 20 days with `null` counts) are drawn hatched and read "Not covered (no data)" in the table. Covered zero days show a baseline. A text summary and a "Show as a table" view carry the data for screen readers.
+- Keyboard: all 29 tab stops on the page show a focus outline, including Chrome's calendar button inside the date inputs. Enter and Space toggle "What counts".
+- No sideways page scroll at 320, 375, 768, 1024 or 1280px. Wide tables scroll inside their panel.
+- Empty, coverage-warning and scope-error states come from the Milestone 3 components and were re-checked.
+
+**Still incomplete:**
+
+- Linking summaries to filtered application and context lists waits for Milestones 5 and 6, which build those destinations.
+- Charts are plain accessible tables with CSS bars. A charting library such as Recharts can be chosen during the planned restyle.
 
 ## Milestone 5 — Application inventory and ML explanation
 

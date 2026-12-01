@@ -15,7 +15,7 @@ type BatchCoverage = Schemas["BatchCoverageOut"];
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function useBatchNames() {
+export function useBatchNames() {
   const options = useBatchOptions();
   const names = new Map(options.data?.items.map((b) => [b.batch_id, b.original_filename]));
   return (batchId: string) => names.get(batchId) ?? batchId;

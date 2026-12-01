@@ -214,7 +214,7 @@ function DateRange({
             value={from}
             onChange={(e) => setFrom(e.target.value)}
             aria-invalid={invalid}
-            className={`rounded-md border border-line-strong bg-canvas px-2 py-1 scheme-dark ${focusRing}`}
+            className={`rounded-md border border-line-strong bg-canvas px-2 py-1 scheme-dark focus:outline-2 focus:outline-offset-2 focus:outline-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}
           />
           <span className="text-muted">to</span>
           <label htmlFor={`${id}-to`} className="sr-only">To</label>
@@ -225,7 +225,7 @@ function DateRange({
             onChange={(e) => setTo(e.target.value)}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-err` : undefined}
-            className={`rounded-md border border-line-strong bg-canvas px-2 py-1 scheme-dark ${focusRing}`}
+            className={`rounded-md border border-line-strong bg-canvas px-2 py-1 scheme-dark focus:outline-2 focus:outline-offset-2 focus:outline-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}
           />
           <button
             type="submit"
