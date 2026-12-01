@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Definition from "@/components/ui/Definition";
 import FilterChip from "@/components/ui/FilterChip";
 import Pager from "@/components/ui/Pager";
+import { EvidenceButton } from "@/features/evidence/EvidencePanel";
 import { applicationHref } from "@/features/inventory/ApplicationList";
 import { contextHref } from "@/features/risk/ContextList";
 import { useContext } from "@/features/risk/api";
@@ -230,7 +231,13 @@ function Row({ e, here, dataset }: { e: ActivityEvent; here: string; dataset: st
   return (
     <tr className="border-t border-line align-top">
       <td className={td}>{formatDateTime(e.occurred_at).replace(" UTC", "")}</td>
-      <th scope="row" className={`${td} font-normal text-muted`}>{e.event_id}</th>
+      <th scope="row" className={`${td} font-normal text-muted`}>
+        {e.event_id}
+        <EvidenceButton
+          reference={{ kind: "activity_event", run: { batch_id: e.batch_id, run_id: e.run_id }, event_id: e.event_id }}
+          label={`Activity event ${e.event_id}`}
+        />
+      </th>
       <td className={td}>
         {e.employee_id}
         {e.job_role && <span className="block text-xs text-muted">{e.job_role}</span>}

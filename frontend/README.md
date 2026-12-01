@@ -4,6 +4,15 @@ Analyst interface for AI Tool Discovery and Risk Classification. Scope and plan:
 
 Next.js (App Router) + TypeScript + Tailwind v4 + TanStack Query.
 
+## Required services
+
+| Service | Needed for | Notes |
+|---|---|---|
+| FastAPI backend (`backend/`) | Everything | Default http://127.0.0.1:8000. Stores data in `backend/var`. |
+| `TYPESAFE_API_KEY` in the repo-root `.env` | Analyzing uploads (AI determination) | Not needed to browse existing results or for the health check. |
+| Internet access from the backend | Fetching vendor homepages during analysis | Without it, homepages fail to fetch and more applications stay unresolved. |
+| Node.js 20 or newer | The frontend | `npm install` once. |
+
 ## Run locally
 
 1. **Backend API key.** Create `.env` in the repo root (not in `frontend/`) with:
@@ -40,6 +49,42 @@ Next.js (App Router) + TypeScript + Tailwind v4 + TanStack Query.
 
 The nav shows **Backend connected** when everything is up. If the backend is stopped, it shows **Backend unavailable**, and each page shows a banner with a **Try again** button.
 
+## Pages
+
+| Page | What it answers |
+|---|---|
+| **Data** (`/data`) | Upload an activity CSV, see each dataset and its analysis runs, and reanalyze. |
+| **Overview** (`/overview`) | What the analysis found: headline numbers, AI activity, risk and approval status, departments, categories and trend. Numbers link to the matching list. |
+| **AI Inventory** (`/tools`) | Every application, how it was identified and whether it is AI. Each opens a detail page with the AI evidence, category method, similar tools and usage contexts. |
+| **Risk** (`/risk`) | Usage contexts with their tier and flags. Each opens a context page that explains the tier: facts, reasons, missing facts and rule version. |
+| **Events** (`/events`) | The uploaded events behind a context or application. Reached from those pages. |
+| **Evidence panel** | The **Evidence** buttons open the stored source behind a finding: its role (for example vendor claim or model output), what it does and does not show, its version and the record itself. |
+
+The dataset and date picker at the top of Overview, AI Inventory, Risk and Events is shared and lives in the URL, so any view can be bookmarked or shared.
+
+## Demo script
+
+This uses the synthetic fixture in the repo, so anyone gets the same results.
+
+1. Start the backend and frontend as above. To start from an empty database without losing yours, run the backend with a different data folder: `APP_DATA_DIR=/tmp/cyera-demo uvicorn app.main:create_app --factory`.
+2. **Data:** upload `data/synthetic_enterprise_activity/v1/activity.csv`. It takes about 10 seconds and reports 265 events analyzed. Uploading the same file again is recognized as a duplicate.
+3. **Overview:** 2 known AI tools, 244 AI events, 21 events with unresolved AI status and 4 flagged usage contexts. Open "What counts" on any number to see the backend's definition.
+4. Click **See flagged contexts**. The Risk page lists 4.
+5. Open the High context **Playbooks in Sales**. It is High because the tool is unapproved and the vendor may train on customer data. Click **Evidence** next to the metadata row to see the synthetic policy record the rules used.
+6. Click **See the 13 events**, then **Evidence** on one event to see the original uploaded row.
+7. Click the application name in an event to open **Playbooks**. Open an evidence sentence or **Captured page** to see the vendor's homepage text the AI judge read, marked as an unverified vendor claim.
+8. For an unresolved case, open **AI Inventory**, tick **Unresolved candidate** and open **Workbench**: its homepage was blocked, so AI status, category and risk are explained as unresolved or not applicable.
+
+## Known limitations
+
+- **Risk tiers come from a synthetic demo rubric** (`synthetic-demo-risk-v1`) and synthetic tool metadata. They are not real policy or a compliance decision, and "Lower" does not mean safe.
+- **Governance passages** cannot be opened yet: the backend has no passage collection and answers 501, which the evidence panel explains.
+- **The governance assistant** (Milestone 8) waits on backend contracts.
+- **Results depend on the live web.** Vendor homepages are fetched during analysis, so reanalyzing later can give different evidence.
+- **Charts are plain accessible tables with simple bars.** The visual restyle is planned separately.
+- **Large lists** page 50 rows at a time. The dataset picker shows the newest 200 datasets.
+- **No login.** The app is for local use.
+
 ## How the browser talks to the backend
 
 ```
@@ -49,7 +94,7 @@ Browser  ->  /api/backend/<path>  (Next.js route handler, same origin)
 
 - [src/app/api/backend/[...path]/route.ts](src/app/api/backend/[...path]/route.ts) forwards only the FastAPI routes listed in PRD section 8. Anything else gets 404. It passes status codes and error bodies through unchanged and never caches. If FastAPI is unreachable it returns `502 {code: "backend_unavailable"}`.
 - [src/lib/api/client.ts](src/lib/api/client.ts) is the only place that calls `fetch`. It turns every failure into an `ApiError` (`status`, `code`, `message`, `details`) and writes array filters as repeated keys (`run_ids=a&run_ids=b`).
-- [src/app/providers.tsx](src/app/providers.tsx) sets up TanStack Query. Reads retry once on network errors but not on 4xx. Writes are never retried automatically, because uploads and reanalysis run analysis on the server.
+- [src/app/providers.tsx](src/app/providers.tsx) sets up TanStack Query. Reads retry once on network errors but not on 4xx. Writes are never retried automatically, because uploads and reanalysis run analysis on the server. After an upload or reanalysis every findings view is refreshed. `POST /evidence/resolve` is read-only, so it is cached like a read.
 
 ## Commands
 

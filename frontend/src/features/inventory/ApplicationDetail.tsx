@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { applicationEventsHref } from "@/features/events/filters";
+import type { RunRef } from "@/features/evidence/api";
+import { EvidenceButton } from "@/features/evidence/EvidencePanel";
 import { contextHref } from "@/features/risk/ContextList";
 import { riskHref } from "@/features/risk/filters";
 import { EMPTY_SCOPE } from "@/lib/scope";
 import { backLabel, backTarget } from "@/lib/backLink";
-import { useBatchNames } from "@/features/scope/Coverage";
-import { useRun } from "@/features/data/api";
+import RunLine from "@/features/data/RunLine";
 import { ApiError, type Schemas } from "@/lib/api/client";
 import { formatCount, formatDateTime } from "@/lib/format/datetime";
 import { aiLabel, humanize, identityLabel } from "@/lib/format/labels";
@@ -77,31 +78,17 @@ export default function ApplicationDetail({
       <Summary detail={d} />
       <Identity detail={d} />
       {d.candidates.map((c) => (
-        <CandidateSection key={c.candidate_number} candidate={c} only={d.candidates.length === 1} />
+        <CandidateSection
+          key={c.candidate_number}
+          candidate={c}
+          only={d.candidates.length === 1}
+          run={{ batch_id: d.batch_id, run_id: d.run_id }}
+          domain={d.summary.domain}
+        />
       ))}
       <Activity detail={d} />
       <Contexts detail={d} />
     </div>
-  );
-}
-
-/** Which dataset and attempt these results belong to. The detail is always pinned to one run. */
-function RunLine({ runId, batchId }: { runId: string; batchId: string }) {
-  const run = useRun(runId);
-  const nameOf = useBatchNames();
-  return (
-    <p className="mt-2 text-sm">
-      <span className="text-muted">Results from </span>
-      <Link href={`/data/${encodeURIComponent(batchId)}`} className={`font-bold underline-offset-4 hover:underline ${focusRing}`}>
-        {nameOf(batchId)}
-      </Link>
-      {run.data && (
-        <span className="text-muted">
-          {" "}· attempt #{run.data.attempt_number}
-          {run.data.completed_at && <> · finished {formatDateTime(run.data.completed_at)}</>}
-        </span>
-      )}
-    </p>
   );
 }
 
@@ -160,7 +147,17 @@ function Identity({ detail: d }: { detail: Detail }) {
   );
 }
 
-function CandidateSection({ candidate: c, only }: { candidate: Candidate; only: boolean }) {
+function CandidateSection({
+  candidate: c,
+  only,
+  run,
+  domain,
+}: {
+  candidate: Candidate;
+  only: boolean;
+  run: RunRef;
+  domain: string;
+}) {
   const titleId = `candidate-${c.candidate_number}`;
   return (
     <section aria-labelledby={titleId} className={panel}>
@@ -169,17 +166,35 @@ function CandidateSection({ candidate: c, only }: { candidate: Candidate; only: 
       </h2>
       <p className="mt-1 text-xs text-muted">
         Tool candidate #{c.candidate_number} · {formatCount(c.event_count)} events
-        {c.metadata_id && <> · metadata row {c.metadata_id}</>}
+        {c.metadata_id && (
+          <>
+            {" "}· metadata row {c.metadata_id}
+            <EvidenceButton
+              reference={{ kind: "tool_metadata", run, metadata_id: c.metadata_id }}
+              label={`Tool metadata row ${c.metadata_id}`}
+            />
+          </>
+        )}
       </p>
       <div className="mt-4 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <AiDetermination ai={c.ai_determination} />
-        <Category cat={c.category_classification} />
+        <AiDetermination ai={c.ai_determination} run={run} candidateNumber={c.candidate_number} domain={domain} />
+        <Category cat={c.category_classification} run={run} candidateNumber={c.candidate_number} domain={domain} />
       </div>
     </section>
   );
 }
 
-function AiDetermination({ ai }: { ai: Candidate["ai_determination"] }) {
+function AiDetermination({
+  ai,
+  run,
+  candidateNumber,
+  domain,
+}: {
+  ai: Candidate["ai_determination"];
+  run: RunRef;
+  candidateNumber: number;
+  domain: string;
+}) {
   const p = ai.probabilities;
   const mainKeys = ["ai", "non_ai", "unresolved"];
   const signals = p ? Object.entries(p).filter(([k]) => !mainKeys.includes(k)) : [];
@@ -198,6 +213,13 @@ function AiDetermination({ ai }: { ai: Candidate["ai_determination"] }) {
         <p className="mt-1">
           <span className="text-xs text-muted">Why: </span>
           <Reason code={ai.reason} />
+          {CAPTURE_OUTCOMES.includes(ai.reason) && (
+            <EvidenceButton
+              reference={{ kind: "website_capture", run, domain }}
+              label={`Homepage capture attempt for ${domain}`}
+              text="See the fetch attempt"
+            />
+          )}
         </p>
       )}
 
@@ -217,6 +239,10 @@ function AiDetermination({ ai }: { ai: Candidate["ai_determination"] }) {
               <li key={i} className="border-l-2 border-line-strong pl-3">
                 <q>{e.sentence}</q>
                 <span className="ml-2 text-xs text-muted tabular-nums">{pct(e.probability)} supports AI</span>
+                <EvidenceButton
+                  reference={{ kind: "ai_evidence_sentence", run, candidate_number: candidateNumber, sentence_number: i + 1 }}
+                  label={`Evidence sentence ${i + 1} of candidate #${candidateNumber}`}
+                />
               </li>
             ))}
           </ol>
@@ -237,12 +263,22 @@ function AiDetermination({ ai }: { ai: Candidate["ai_determination"] }) {
         </details>
       )}
 
-      <SourceLine source={ai.source} />
+      <SourceLine source={ai.source} run={run} domain={domain} />
     </div>
   );
 }
 
-function Category({ cat }: { cat: Candidate["category_classification"] }) {
+function Category({
+  cat,
+  run,
+  candidateNumber,
+  domain,
+}: {
+  cat: Candidate["category_classification"];
+  run: RunRef;
+  candidateNumber: number;
+  domain: string;
+}) {
   return (
     <div>
       <h3 className="text-sm font-bold">Category</h3>
@@ -283,9 +319,15 @@ function Category({ cat }: { cat: Candidate["category_classification"] }) {
               </tr>
             </thead>
             <tbody>
-              {cat.neighbors.map((n) => (
+              {cat.neighbors.map((n, i) => (
                 <tr key={n.tool_id} className="border-t border-line">
-                  <th scope="row" className="py-1 pr-3 font-normal">{n.name}</th>
+                  <th scope="row" className="py-1 pr-3 font-normal">
+                    {n.name}
+                    <EvidenceButton
+                      reference={{ kind: "category_neighbor", run, candidate_number: candidateNumber, neighbor_number: i + 1 }}
+                      label={`Similar tool ${i + 1}: ${n.name}`}
+                    />
+                  </th>
                   <td className={`py-1 pr-3 ${cat.category && n.category === cat.category ? "" : "text-muted"}`}>{n.category}</td>
                   <td className="py-1 text-right tabular-nums">{n.similarity.toFixed(2)}</td>
                 </tr>
@@ -295,12 +337,16 @@ function Category({ cat }: { cat: Candidate["category_classification"] }) {
         </div>
       )}
 
-      <SourceLine source={cat.source} />
+      <SourceLine source={cat.source} run={run} domain={domain} />
     </div>
   );
 }
 
-function SourceLine({ source }: { source: Source | null | undefined }) {
+// Website fetch outcomes: a capture record exists for the domain even when no text was kept.
+const CAPTURE_OUTCOMES = ["blocked_destination", "not_usable_response", "fetch_failed", "robots_disallowed"];
+
+/** Where a determination's text came from, with the stored copy as evidence when the backend keeps one. */
+function SourceLine({ source, run, domain }: { source: Source | null | undefined; run: RunRef; domain: string }) {
   if (!source) return null;
   const isUrl = /^https?:\/\//.test(source.reference);
   return (
@@ -314,6 +360,19 @@ function SourceLine({ source }: { source: Source | null | undefined }) {
         <span className="break-all">{source.reference}</span>
       )}
       {source.captured_at && <> · captured {formatDateTime(source.captured_at)}</>}
+      {source.kind === "homepage" && (
+        <EvidenceButton
+          reference={{ kind: "website_capture", run, domain }}
+          label={`Homepage capture of ${domain}`}
+          text="Captured page"
+        />
+      )}
+      {source.kind === "supplied_description" && (
+        <EvidenceButton
+          reference={{ kind: "tool_metadata", run, metadata_id: source.reference }}
+          label={`Tool metadata row ${source.reference}`}
+        />
+      )}
       {source.version && <span className="block break-all text-faint">Version: {source.version}</span>}
     </p>
   );
@@ -422,6 +481,10 @@ function Contexts({ detail: d }: { detail: Detail }) {
                       >
                         #{c.context_number}
                       </Link>
+                      <EvidenceButton
+                        reference={{ kind: "usage_context", run: { batch_id: d.batch_id, run_id: d.run_id }, context_number: c.context_number }}
+                        label={`Usage context #${c.context_number}`}
+                      />
                     </th>
                     <td className="py-2 pr-3">{c.department}</td>
                     <td className="py-2 pr-3">{humanize(c.usage_purpose)}</td>

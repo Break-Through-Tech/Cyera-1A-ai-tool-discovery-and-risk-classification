@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Fact, Reason } from "@/components/ui/Explained";
-import { useRun } from "@/features/data/api";
+import RunLine from "@/features/data/RunLine";
+import { EvidenceButton } from "@/features/evidence/EvidencePanel";
 import { applicationHref } from "@/features/inventory/ApplicationList";
 import TierChip from "@/features/inventory/TierChip";
-import { useBatchNames } from "@/features/scope/Coverage";
 import { ApiError } from "@/lib/api/client";
 import { backLabel, backTarget } from "@/lib/backLink";
 import { formatCount, formatDateTime } from "@/lib/format/datetime";
@@ -75,7 +75,14 @@ export default function ContextDetail({
     <div className="space-y-4">
       {back}
       <header>
-        <p className="text-sm text-muted">Usage context #{d.context_number}</p>
+        <p className="text-sm text-muted">
+          Usage context #{d.context_number}
+          <EvidenceButton
+            reference={{ kind: "usage_context", run: { batch_id: d.batch_id, run_id: d.run_id }, context_number: d.context_number }}
+            label={`Usage context #${d.context_number}`}
+            text="Stored record"
+          />
+        </p>
         <h1 className="mt-1 text-2xl font-bold">
           {d.application.application_name} in {scope.department}
         </h1>
@@ -155,7 +162,13 @@ export default function ContextDetail({
           </tbody>
         </table>
         {a.metadata_id && (
-          <p className="mt-1 text-xs text-faint">From tool metadata row {a.metadata_id}.</p>
+          <p className="mt-1 text-xs text-faint">
+            From tool metadata row {a.metadata_id}.
+            <EvidenceButton
+              reference={{ kind: "tool_metadata", run: { batch_id: d.batch_id, run_id: d.run_id }, metadata_id: a.metadata_id }}
+              label={`Tool metadata row ${a.metadata_id}`}
+            />
+          </p>
         )}
 
         <h3 className="mt-4 text-xs text-muted">Reasons for the tier</h3>
@@ -203,25 +216,6 @@ export default function ContextDetail({
         )}
       </section>
     </div>
-  );
-}
-
-function RunLine({ runId, batchId }: { runId: string; batchId: string }) {
-  const run = useRun(runId);
-  const nameOf = useBatchNames();
-  return (
-    <p className="mt-2 text-sm">
-      <span className="text-muted">Results from </span>
-      <Link href={`/data/${encodeURIComponent(batchId)}`} className={`font-bold underline-offset-4 hover:underline ${focusRing}`}>
-        {nameOf(batchId)}
-      </Link>
-      {run.data && (
-        <span className="text-muted">
-          {" "}· attempt #{run.data.attempt_number}
-          {run.data.completed_at && <> · finished {formatDateTime(run.data.completed_at)}</>}
-        </span>
-      )}
-    </p>
   );
 }
 

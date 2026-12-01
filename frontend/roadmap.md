@@ -179,15 +179,31 @@ Backend connection: `GET /contexts`, `GET /runs/{run_id}/contexts/{context_id}`,
 
 ## Milestone 7 — Evidence inspection and complete core demo
 
-- [ ] Build reusable typed evidence resolution and display.
-- [ ] Show source role/version, applicability, excerpts, model outputs, and truncation.
-- [ ] Handle unavailable, missing, invalid, and unsupported evidence references.
-- [ ] Connect citations and source actions from application and risk views.
-- [ ] Verify the full upload → results → investigation → evidence journey in a browser.
-- [ ] Review accessibility, responsive behavior, stale-request handling, and meaningful error states across the core UI.
-- [ ] Document local setup, required services, known limitations, and a reproducible synthetic demo.
+- [x] Build reusable typed evidence resolution and display.
+- [x] Show source role/version, applicability, excerpts, model outputs, and truncation.
+- [x] Handle unavailable, missing, invalid, and unsupported evidence references.
+- [x] Connect citations and source actions from application and risk views.
+- [x] Verify the full upload → results → investigation → evidence journey in a browser.
+- [x] Review accessibility, responsive behavior, stale-request handling, and meaningful error states across the core UI.
+- [x] Document local setup, required services, known limitations, and a reproducible synthetic demo.
 
 Backend connection: `POST /evidence/resolve` plus prior listing/detail APIs. Exit: a teammate completes the core investigation task and opens supporting evidence. Record usability feedback and fixes. This milestone is the core frontend release even if the assistant is still blocked.
+
+**Verified December 1, 2026** (headless Chrome, real backend; the journey used a fresh scratch backend so no existing data was touched):
+
+- Evidence panel: one shared modal panel opened by **Evidence** buttons. It shows the source role with a plain note (vendor claims are "not verified", model output "can be wrong"), the backend's applicability statement verbatim, source type, ID, link, version and dates, the stored record as plain text (never HTML), versions used, and a note whenever the backend shortened a field.
+- Evidence actions on the application page (run, evidence sentences, homepage capture or fetch attempt, tool metadata, similar tools, usage contexts), the context page (stored context, run, metadata row) and every event. 23 buttons across 6 real pages opened without an error and covered 6 of 7 source roles. Governance guidance needs the passage collection the backend does not have yet. Real truncation shows on Slack's homepage capture (4,000 of 4,242 characters).
+- Errors: not found, unavailable source version, the 501 for passages, the 422 for aggregate numbers, unknown kinds and a lost connection each have a plain message. Only server errors offer Try again.
+- Keyboard: focus moves into the panel, Tab stays inside it, Escape or Close closes it and focus returns to the button that opened it.
+- Full journey on a fresh backend: empty Overview, Go to Data, upload `activity.csv` (265 events, analyzed in 10 seconds), Overview (2 known AI tools, 244 AI events, 21 unresolved, 4 flagged contexts), See flagged contexts (4), Playbooks in Sales (High, with reasons), metadata and context evidence, its 13 events, event evidence, Playbooks' application page and its homepage capture.
+- Stale requests: the journey found that findings cached before an upload stayed empty afterwards. Uploads and reanalysis now refresh every findings view. Lists keep the previous page dimmed while the next loads, and the panel caches resolved evidence.
+- Responsive: no sideways page scroll on 12 pages at 320, 375, 768 and 1280px. Keyboard: every tab stop on Overview, Data, AI Inventory, Risk, application, context and events pages shows a focus outline.
+- Error states: with the backend unreachable every page shows the "Can't reach the analysis backend" banner and its own message. Unknown URLs get a "Page not found" page with links back, and unexpected rendering errors get a "Something went wrong" page with Try again.
+- Docs: the frontend README covers required services, setup, every page, an 8-step demo script with expected numbers, and known limitations.
+
+**Still incomplete:**
+
+- The exit check needs a teammate to complete the investigation task and to record their usability feedback. That session has not happened yet.
 
 ## Milestone 8 — Governance assistant when backend contracts are ready
 

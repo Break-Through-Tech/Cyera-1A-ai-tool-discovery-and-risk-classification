@@ -5,6 +5,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { api, type Schemas } from "@/lib/api/client";
 
@@ -39,6 +40,20 @@ export type UploadResult = { batch: Batch; duplicate: boolean };
  * before it responds, so this can take a while. Never retried automatically:
  * a retry could start a second analysis.
  */
+/**
+ * Every scoped findings read. A new upload or analysis can change all of
+ * them (the default scope is "latest successful run of each dataset").
+ */
+const FINDINGS_KEYS = [["overview"], ["applications"], ["contexts"], ["events"]];
+
+function refreshAfterAnalysis(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: batchKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ["runs"] }),
+    ...FINDINGS_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  ]);
+}
+
 export function useUploadBatch() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -50,9 +65,9 @@ export function useUploadBatch() {
       });
       return { batch: data, duplicate: status === 200 };
     },
-    // Refresh the directory after any outcome. Even after a lost connection
-    // the server may have created the Batch.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: batchKeys.all }),
+    // Refresh the directory and every findings view after any outcome. Even
+    // after a lost connection the server may have created and analyzed the Batch.
+    onSettled: () => refreshAfterAnalysis(queryClient),
   });
 }
 
@@ -102,12 +117,8 @@ export function useReanalyze(batchId: string) {
   return useMutation({
     mutationFn: () =>
       api.post<Run>(`/batches/${encodeURIComponent(batchId)}/runs`),
-    // Refresh the dataset, its history and the directory after any outcome.
-    // After a lost connection the server may still have finished the run.
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: batchKeys.all }),
-        queryClient.invalidateQueries({ queryKey: ["runs"] }),
-      ]),
+    // Refresh the dataset, its history and every findings view after any
+    // outcome. After a lost connection the server may still have finished the run.
+    onSettled: () => refreshAfterAnalysis(queryClient),
   });
 }
