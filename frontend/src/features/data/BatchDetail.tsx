@@ -8,7 +8,7 @@ import {
   formatDuration,
 } from "@/lib/format/datetime";
 import { phaseLabel } from "@/lib/format/labels";
-import { useBatch, useRun, type Run } from "./api";
+import { batchIsRunning, useBatch, useRefreshWhenRunFinishes, useRun, type Run } from "./api";
 import ReanalyzePanel from "./ReanalyzePanel";
 import RunHistory from "./RunHistory";
 import { RunBadge } from "./RunStatus";
@@ -24,6 +24,7 @@ export default function BatchDetail({
   historyPage: number;
 }) {
   const batch = useBatch(batchId);
+  useRefreshWhenRunFinishes(batch.data ? batchIsRunning(batch.data) : undefined);
   const latest = batch.data?.latest_run ?? null;
   const successId = batch.data?.latest_successful_run_id ?? null;
   // Only fetch the successful run separately when it isn't the latest attempt.

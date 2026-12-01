@@ -7,6 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { api, type Schemas } from "@/lib/api/client";
 
 export type Batch = Schemas["BatchOut"];
@@ -20,6 +21,11 @@ export const batchKeys = {
   list: (offset: number) => ["batches", "list", { offset }] as const,
 };
 
+/** How often to re-check while an analysis is running (started in another tab or by a teammate). */
+export const RUNNING_POLL_MS = 3000;
+
+const isRunning = (b: Batch | undefined) => b?.latest_run?.status === "running";
+
 /** GET /batches, one page of the dataset directory. */
 export function useBatches(offset: number) {
   return useQuery({
@@ -30,6 +36,8 @@ export function useBatches(offset: number) {
         signal,
       }),
     placeholderData: keepPreviousData, // keep the old page visible while the next loads
+    // Keep checking while any listed analysis is running, then stop.
+    refetchInterval: (q) => (q.state.data?.items.some(isRunning) ? RUNNING_POLL_MS : false),
   });
 }
 
@@ -79,8 +87,30 @@ export function useBatch(batchId: string) {
     queryKey: ["batches", "detail", batchId],
     queryFn: ({ signal }) =>
       api.get<Batch>(`/batches/${encodeURIComponent(batchId)}`, { signal }),
+    // Keep checking while its analysis is running, then stop.
+    refetchInterval: (q) => (isRunning(q.state.data) ? RUNNING_POLL_MS : false),
   });
 }
+
+/**
+ * When an analysis seen as running finishes, refresh run histories, the
+ * directory and every findings view, because the new results may change them.
+ * `running` is undefined while the data is loading.
+ */
+export function useRefreshWhenRunFinishes(running: boolean | undefined) {
+  const queryClient = useQueryClient();
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (running === undefined) return;
+    if (running) wasRunning.current = true;
+    else if (wasRunning.current) {
+      wasRunning.current = false;
+      void refreshAfterAnalysis(queryClient);
+    }
+  }, [running, queryClient]);
+}
+
+export const batchIsRunning = isRunning;
 
 /** GET /runs/{run_id}. Pass null to skip (e.g. when there's no run to fetch). */
 export function useRun(runId: string | null) {

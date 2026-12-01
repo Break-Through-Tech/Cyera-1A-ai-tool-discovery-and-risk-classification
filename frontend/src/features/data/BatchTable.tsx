@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { ApiError } from "@/lib/api/client";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format/datetime";
-import { PAGE_SIZE, useBatches } from "./api";
+import { batchIsRunning, PAGE_SIZE, useBatches, useRefreshWhenRunFinishes } from "./api";
 import RunStatus from "./RunStatus";
 
 export default function BatchTable({ page }: { page: number }) {
   const offset = (page - 1) * PAGE_SIZE;
   const batches = useBatches(offset);
+  useRefreshWhenRunFinishes(batches.data ? batches.data.items.some(batchIsRunning) : undefined);
 
   if (batches.isPending) {
     return <p className="text-sm text-muted" role="status">Loading datasets…</p>;

@@ -11,7 +11,7 @@ Build on the `frontend` branch against the existing FastAPI backend. Start local
 - [x] Verify backend suite: 499 tests and 7 subtests passed; live test skipped.
 - [x] Draft frontend PRD, integration map, and this roadmap.
 - [ ] Review PRD and incorporate design handoff.
-- [ ] Implement frontend. Milestone 1 shell built on `frontend-shell`; awaiting review.
+- [x] Implement frontend. Milestones 1–7 are built and verified on stacked branches `frontend-shell` → `frontend-data` → `frontend-runs` → `frontend-overview` → `frontend-inventory` → `frontend-risk` → `frontend-evidence`. Milestone 8 is blocked on backend contracts and Milestone 9 is deferred.
 
 ## Working agreement
 
@@ -52,17 +52,16 @@ Backend connection: `GET /health`, `/openapi.json`; FastAPI remains the source o
 
 - Design source is the Figma file `bLfP7UAAqY5F6JGYAkcKoW`. The pen.dev/HTML handoff in Milestone 0 has not happened.
 - No automated tests yet. Vitest and Playwright are not set up, so all checks above were manual or scripted one-offs.
-- Multipart CSV upload through the bridge is untested. It will be tested in Milestone 2 with the synthetic fixture.
 - The milestone review together, explaining browser → bridge → FastAPI, is still pending.
 
 ## Milestone 2 — Complete upload and Batch workflow
 
-- [ ] Build paginated dataset directory and accessible CSV upload.
+- [x] Build paginated dataset directory and accessible CSV upload.
 - [x] Add schema help, selected-file state, indeterminate upload/analysis state, and duplicate-submission prevention.
 - [x] Render line/field validation errors and duplicate-upload outcomes.
 - [x] Build Batch detail showing filename, event count, period, latest attempt, and latest successful Run.
 - [x] Handle successful HTTP upload with failed analysis distinctly from failed ingestion.
-- [ ] Recover from connection loss without automatically repeating a write.
+- [x] Recover from connection loss without automatically repeating a write.
 
 Backend connection: `GET/POST /batches`, `GET /batches/{batch_id}`. ML connection: creation triggers identity → website evidence → AI → category → contextual risk before responding. Exit: demonstrate valid, invalid, duplicate, and analysis-failed uploads plus reopening a Batch. This is the first complete product slice.
 
@@ -77,15 +76,18 @@ Backend connection: `GET/POST /batches`, `GET /batches/{batch_id}`. ML connectio
 
 **Still incomplete:**
 
-- Directory pagination: the offset logic, invalid `?page=` and past-the-end page are verified. Previous/Next were never exercised because fewer than 21 datasets existed.
-- Connection loss: the "may still have been processed, check the list" message is implemented, and writes are never retried. A dropped connection mid-upload was not simulated.
-- Run history shows the latest 50 attempts only. Paging and the reanalysis action belong to Milestone 3.
+- None for this milestone. Run history paging and reanalysis were added in Milestone 3.
+
+**Verified later, December 1, 2026** (a fake backend built from real response shapes, so no real data was touched):
+
+- Directory paging with 45 datasets: page 1 shows 1–20 with Previous disabled, Next goes to 21–40, then 41–45 with Next disabled, and Previous returns to 21–40. Each page is in the URL.
+- Connection loss mid-upload: the fake read the upload and dropped the connection. The page said "The connection dropped before a result came back. The upload may still have been processed. Check the list below before uploading again." Exactly one upload request reached the server even after a double click, and the dataset list was re-fetched.
 
 ## Milestone 3 — Run history and shared findings scope
 
 - [x] Build Run history and explicit reanalysis action.
-- [ ] Display running/succeeded/failed outcomes, failure phase, versions, and timestamps.
-- [ ] Handle already-running conflicts and uncertain request outcomes.
+- [x] Display running/succeeded/failed outcomes, failure phase, versions, and timestamps.
+- [x] Handle already-running conflicts and uncertain request outcomes.
 - [x] Add Batch/Run selection and UTC date scope in URL state.
 - [x] Preserve historical Run links and distinguish latest attempt from latest success.
 - [x] Implement shared coverage, warning, no-data, and no-successful-results components.
@@ -103,10 +105,12 @@ Backend connection: `GET /batches/{id}/runs`, `POST /batches/{id}/runs`, `GET /r
 
 **Still incomplete:**
 
-- The "running" status was never observed live, because analysis finishes before the backend responds. Failure phase, versions and timestamps are verified.
-- Uncertain outcomes: the dropped-connection message for reanalysis is implemented but not simulated (the same gap as Milestone 2). 409 is verified.
-- Exit check "two runs without confusing their results" is verified for which run is selected. Metrics per run arrive with Milestone 4.
-- Coverage components are shown on Overview only. AI Inventory and Risk will reuse them with `/applications` and `/contexts` in Milestones 5 and 6.
+- None for this milestone. Metrics per run arrived in Milestone 4, and the coverage components are reused by AI Inventory, Risk and Events.
+
+**Verified later, December 1, 2026** (the same fake backend):
+
+- Running status, observed live: a dataset whose analysis was running (started elsewhere, for example in another tab) showed "Analyzing" with Reanalyze disabled and "An analysis of this dataset is already running." The dataset list and page now re-check every 3 seconds only while a run is running. At 11 seconds the page switched to "Analyzed" with Reanalyze enabled, without a reload, and polling stopped (0 requests in the next 8 seconds). When a run finishes, run history, the directory and every findings view are refreshed.
+- Connection loss mid-reanalysis: the page said "The connection dropped before a result came back. The analysis may still have run. The history below has been refreshed." Exactly one reanalysis request reached the server even after a double click.
 
 ## Milestone 4 — Overview connected to real findings
 
@@ -131,7 +135,6 @@ Backend connection: `GET /overview`. Exit: values agree with the API for the sel
 
 **Still incomplete:**
 
-- Links to filtered application lists were added in Milestone 5, and links from flagged contexts and the risk and policy distributions to the context list in Milestone 6.
 - Charts are plain accessible tables with CSS bars. A charting library such as Recharts can be chosen during the planned restyle.
 
 ## Milestone 5 — Application inventory and ML explanation
