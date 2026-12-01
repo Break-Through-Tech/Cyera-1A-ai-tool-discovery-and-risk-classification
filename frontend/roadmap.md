@@ -1,6 +1,6 @@
 # Frontend implementation roadmap
 
-Updated November 30, 2026. Scope and contracts: [Frontend PRD](PRD.md).
+Updated December 1, 2026. Scope and contracts: [Frontend PRD](PRD.md).
 
 Build on the `frontend` branch against the existing FastAPI backend. Start locally, use the owner's forthcoming pen.dev/HTML design, and review each completed milestone together before starting the next. This frontend roadmap supplements the repository's root `ROADMAP.md`.
 
@@ -113,7 +113,7 @@ Backend connection: `GET /batches/{id}/runs`, `POST /batches/{id}/runs`, `GET /r
 - [x] Render backend headline metrics and count definitions.
 - [x] Add AI/risk distributions, department/category breakdowns, and unresolved-stage indicators.
 - [x] Add time trends while preserving uncovered/null buckets.
-- [ ] Link relevant summaries to filtered application/context listings as those destinations land.
+- [x] Link relevant summaries to filtered application/context listings as those destinations land. (Application links done in Milestone 5; context links follow in Milestone 6.)
 - [x] Verify totals use full backend aggregations, not loaded table rows.
 
 Backend connection: `GET /overview`. Exit: values agree with the API for the selected scope; filters, empty states, coverage warnings, keyboard use, and narrow layout behave correctly. No mock values in the connected product.
@@ -131,19 +131,33 @@ Backend connection: `GET /overview`. Exit: values agree with the API for the sel
 
 **Still incomplete:**
 
-- Linking summaries to filtered application and context lists waits for Milestones 5 and 6, which build those destinations.
+- Links to filtered application lists were added in Milestone 5 (see below). Links from flagged contexts and the risk and policy distributions to the context list wait for Milestone 6.
 - Charts are plain accessible tables with CSS bars. A charting library such as Recharts can be chosen during the planned restyle.
 
 ## Milestone 5 — Application inventory and ML explanation
 
-- [ ] Build server-paginated application table, supported search, and shared/AI/identity filters.
-- [ ] Keep known Tools, observed Tools, and unresolved candidates visible and distinguishable.
-- [ ] Build Run-pinned details and preserve list filters on return.
-- [ ] Display candidate-level AI outcome, review flags, evidence sentences, and source.
-- [ ] Display category method, unresolved/inapplicable reasons, and Semantic Neighbors.
+- [x] Build server-paginated application table, supported search, and shared/AI/identity filters.
+- [x] Keep known Tools, observed Tools, and unresolved candidates visible and distinguishable.
+- [x] Build Run-pinned details and preserve list filters on return.
+- [x] Display candidate-level AI outcome, review flags, evidence sentences, and source.
+- [x] Display category method, unresolved/inapplicable reasons, and Semantic Neighbors.
 - [ ] Link available contexts and label any highest contextual tier correctly.
 
 Backend connection: `GET /applications`, `GET /runs/{run_id}/applications/{subject_kind}/{subject_id}`. Exit: explain identity, AI determination, and category for one application using actual returned evidence; demonstrate an unresolved candidate too.
+
+**Verified December 1, 2026** (headless Chrome on the real local app with the 265-event synthetic dataset unless noted):
+
+- List: all 10 applications show, 50 per page. Search ("sla" finds Slack), AI and identity filters, and an empty-result message work. Filters live in the URL under the backend's parameter names. Changing the dataset or dates keeps the filters and returns to page 1. Previous and Next were tested through a proxy reporting 120 results, because the real data fits on one page.
+- Known and observed tools have a solid label. Unresolved candidates have a dashed label and their candidate number. The tier column is labelled "Highest contextual tier" with its context count, and inapplicable rows read "Not assessed".
+- Detail exit check: Cursor (known tool, catalog match by domain, AI from 3 homepage sentences, category from the catalog) and Workbench (unresolved candidate, blocked homepage, category and risk not applicable) both explain identity, AI and category from the returned evidence. Slack shows an unresolved category with its 15 semantic neighbors and a 34% vote share. Open Canvas AI shows a supplied description as its source.
+- Every backend reason code shows a plain explanation plus the raw code. The explanations were taken from the backend source.
+- "Back to AI Inventory" returns to the exact filtered list. A back link to another site is ignored. Missing application, missing run and an invalid subject kind each show a clear message.
+- Overview links (finishes the Milestone 4 item): headline numbers, the activity breakdowns, departments and categories open the matching filtered list in the same scope. An automated check followed all 40 links in two scopes, and every list's matching events (or known tool rows) equal the Overview number. Department and category filters show as removable chips.
+- Keyboard focus is visible on every stop of the detail page, and nothing scrolls sideways at phone width.
+
+**Still incomplete:**
+
+- Context numbers on the detail page are plain text. They become links when the context detail page lands in Milestone 6. The highest contextual tier is already labelled correctly.
 
 ## Milestone 6 — Risk investigation and activity drill-down
 

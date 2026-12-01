@@ -1,12 +1,13 @@
 import BarList from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { formatCount } from "@/lib/format/datetime";
-import type { Overview } from "./api";
+import Link from "next/link";
+import type { Overview, ToInventory } from "./api";
 
 type Defs = Record<string, string>;
 
 /** The four headline numbers. Each names its unit: tools, events or usage contexts. */
-export function Headline({ data, defs }: { data: Overview; defs: Defs }) {
+export function Headline({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
   const h = data.headline;
   const total = data.activity.events;
   const stats = [
@@ -15,24 +16,32 @@ export function Headline({ data, defs }: { data: Overview; defs: Defs }) {
       value: h.known_ai_tools,
       label: "Known AI tools",
       unit: "catalog tools with AI activity",
+      href: toInventory({ aiDeterminations: ["ai"], identityOutcomes: ["known_tool"] }),
+      linkText: "See these tools",
     },
     {
       key: "ai_positive_events",
       value: h.ai_positive_events,
       label: "AI activity",
       unit: `events of ${formatCount(total)}`,
+      href: toInventory({ aiDeterminations: ["ai"] }),
+      linkText: "See AI applications",
     },
     {
       key: "ai_unresolved_events",
       value: h.ai_unresolved_events,
       label: "AI status unresolved",
       unit: `events of ${formatCount(total)}`,
+      href: toInventory({ aiDeterminations: ["unresolved"] }),
+      linkText: "See unresolved applications",
     },
     {
       key: "flagged_contexts",
       value: h.flagged_contexts,
       label: "Flagged for review",
       unit: "usage contexts",
+      href: null, // links to the Risk page once it exists (Milestone 6)
+      linkText: null,
     },
   ];
 
@@ -46,6 +55,14 @@ export function Headline({ data, defs }: { data: Overview; defs: Defs }) {
             <dd className="mt-1">
               <span className="text-3xl font-bold tabular-nums">{formatCount(s.value)}</span>{" "}
               <span className="text-sm text-muted">{s.unit}</span>
+              {s.href && s.value > 0 && (
+                <Link
+                  href={s.href}
+                  className="mt-1 block text-sm text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {s.linkText} →
+                </Link>
+              )}
               <Definition text={defs[`headline.${s.key}`]} />
             </dd>
           </div>
@@ -68,18 +85,20 @@ const IDENTITY_LABELS: Record<string, string> = {
 };
 
 /** Events by AI determination, and AI events by how the tool was identified. */
-export function ActivityBreakdown({ data, defs }: { data: Overview; defs: Defs }) {
+export function ActivityBreakdown({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
   const a = data.activity;
   const byAi = Object.entries(a.by_ai_determination).map(([k, v]) => ({
     key: k,
     label: AI_LABELS[k] ?? k.replaceAll("_", " "),
     value: v,
     barClass: k === "ai" ? "bg-accent" : "bg-faint",
+    href: v > 0 ? toInventory({ aiDeterminations: [k] }) : undefined,
   }));
   const byIdentity = Object.entries(a.ai_positive_by_identity).map(([k, v]) => ({
     key: k,
     label: IDENTITY_LABELS[k] ?? k.replaceAll("_", " "),
     value: v,
+    href: v > 0 ? toInventory({ aiDeterminations: ["ai"], identityOutcomes: [k] }) : undefined,
   }));
   const aiTotal = a.by_ai_determination.ai ?? 0;
 

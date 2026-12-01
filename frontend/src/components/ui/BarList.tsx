@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatCount } from "@/lib/format/datetime";
 
 export type BarItem = {
@@ -7,6 +8,8 @@ export type BarItem = {
   /** Tailwind background class for the bar. Defaults to the accent. */
   barClass?: string;
   note?: string;
+  /** Optional link to the matching list. */
+  href?: string;
 };
 
 /**
@@ -43,7 +46,16 @@ export default function BarList({
           return (
             <tr key={item.key} className="align-top">
               <th scope="row" className="py-1.5 pr-3 font-normal">
-                {item.label}
+                {item.href ? (
+                  <Link
+                    href={item.href}
+                    className="underline decoration-line-strong underline-offset-4 hover:decoration-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  item.label
+                )}
                 {item.note && <span className="block text-xs text-faint">{item.note}</span>}
               </th>
               <td className="w-16 py-1.5 pr-3 text-right tabular-nums">{formatCount(item.value)}</td>

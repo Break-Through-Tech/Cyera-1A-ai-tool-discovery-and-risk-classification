@@ -54,7 +54,10 @@ export default function TopNav({ scopeSearch = "" }: { scopeSearch?: string }) {
         <ul className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 sm:w-auto sm:flex-nowrap">
           {tabs.map((tab) => {
             const active =
-              pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+              pathname === tab.href ||
+              pathname.startsWith(`${tab.href}/`) ||
+              // Run-pinned application details belong to the AI Inventory tab.
+              (tab.href === "/tools" && /^\/runs\/[^/]+\/applications\//.test(pathname));
             return (
               <li key={tab.href} className="shrink-0">
                 <Link

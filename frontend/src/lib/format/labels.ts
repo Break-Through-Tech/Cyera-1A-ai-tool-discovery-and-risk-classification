@@ -15,3 +15,25 @@ const PHASES: Record<string, string> = {
 export function phaseLabel(phase: string): string {
   return PHASES[phase] ?? phase.replaceAll("_", " ");
 }
+
+const IDENTITY: Record<string, string> = {
+  known_tool: "Known tool",
+  observed_tool: "Observed tool",
+  unresolved_candidate: "Unresolved candidate",
+};
+
+/** Identity resolution outcome, e.g. "known_tool" → "Known tool". */
+export function identityLabel(outcome: string): string {
+  return IDENTITY[outcome] ?? outcome.replaceAll("_", " ");
+}
+
+const AI: Record<string, string> = {
+  ai: "AI",
+  non_ai: "Not AI",
+  unresolved: "Unresolved",
+};
+
+/** AI determination, e.g. "non_ai" → "Not AI". */
+export function aiLabel(determination: string): string {
+  return AI[determination] ?? determination.replaceAll("_", " ");
+}

@@ -5,7 +5,7 @@ import BarList from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { useBatchNames } from "@/features/scope/Coverage";
 import { formatCount } from "@/lib/format/datetime";
-import type { Overview } from "./api";
+import type { Overview, ToInventory } from "./api";
 
 type Defs = Record<string, string>;
 
@@ -15,7 +15,7 @@ const th = "px-4 py-2.5 font-normal";
 const td = "px-4 py-2.5 tabular-nums";
 
 /** Per department: all events, AI events and flagged usage contexts. */
-export function Departments({ data, defs }: { data: Overview; defs: Defs }) {
+export function Departments({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
   return (
     <section aria-labelledby="departments-title" className="rounded-lg border border-line bg-surface px-5 py-4">
       <h2 id="departments-title" className="font-bold">Departments</h2>
@@ -37,7 +37,14 @@ export function Departments({ data, defs }: { data: Overview; defs: Defs }) {
             <tbody>
               {data.departments.map((d) => (
                 <tr key={d.department} className="border-t border-line">
-                  <th scope="row" className={`${th} pl-0`}>{d.department}</th>
+                  <th scope="row" className={`${th} pl-0`}>
+                    <Link
+                      href={toInventory({ departments: [d.department] })}
+                      className={`underline decoration-line-strong underline-offset-4 hover:decoration-accent ${focusRing}`}
+                    >
+                      {d.department}
+                    </Link>
+                  </th>
                   <td className={`${td} text-right`}>{formatCount(d.events)}</td>
                   <td className={`${td} text-right`}>{formatCount(d.ai_positive_events)}</td>
                   <td className={`${td} text-right text-muted`}>
@@ -61,12 +68,13 @@ const CATEGORY_OUTCOMES: Record<string, string> = {
 };
 
 /** AI events by category. An unresolved category is its own row. */
-export function Categories({ data, defs }: { data: Overview; defs: Defs }) {
+export function Categories({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
   const items = data.categories.map((c) => ({
     key: `${c.outcome}:${c.category ?? ""}`,
     label: c.category ?? CATEGORY_OUTCOMES[c.outcome] ?? c.outcome,
     value: c.ai_positive_events,
     barClass: c.outcome === "assigned" ? "bg-accent" : "bg-faint",
+    href: toInventory({ aiDeterminations: ["ai"], categories: [c.category ?? c.outcome] }),
   }));
   const total = items.reduce((sum, i) => sum + i.value, 0);
 

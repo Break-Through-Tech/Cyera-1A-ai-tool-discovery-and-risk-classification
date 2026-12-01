@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import {
   dayToEnd,
   dayToStart,
   endToDay,
   isEmptyScope,
+  SCOPE_KEYS,
   scopeSearch,
   startToDay,
   type Scope,
@@ -25,11 +26,19 @@ const focusRing =
 export default function ScopeBar({ scope }: { scope: Scope }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const options = useBatchOptions();
   const pins = usePinnedRuns(scope.runIds);
 
-  const go = (next: Scope) =>
-    router.push(`${pathname}${scopeSearch(next)}`, { scroll: false });
+  // Keep the page's own filters (like an inventory search) but go back to the first page.
+  const go = (next: Scope) => {
+    const p = new URLSearchParams(scopeSearch(next));
+    searchParams.forEach((value, key) => {
+      if (!(SCOPE_KEYS as readonly string[]).includes(key) && key !== "page") p.append(key, value);
+    });
+    const s = p.toString();
+    router.push(`${pathname}${s ? `?${s}` : ""}`, { scroll: false });
+  };
 
   // Which dataset each pinned run belongs to (known once its run has loaded).
   const pinBatch = new Map(
