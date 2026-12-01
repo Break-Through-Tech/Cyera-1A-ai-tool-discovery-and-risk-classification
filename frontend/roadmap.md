@@ -1,6 +1,6 @@
 # Frontend implementation roadmap
 
-Updated November 24, 2026. Scope and contracts: [Frontend PRD](PRD.md).
+Updated November 30, 2026. Scope and contracts: [Frontend PRD](PRD.md).
 
 Build on the `frontend` branch against the existing FastAPI backend. Start locally, use the owner's forthcoming pen.dev/HTML design, and review each completed milestone together before starting the next. This frontend roadmap supplements the repository's root `ROADMAP.md`.
 
@@ -33,12 +33,27 @@ Deliverable: reviewed design-to-data map and revised PRD. Dependency: design han
 
 - [x] Scaffold Next.js, React, TypeScript, styling, package lock, and quality commands in `frontend/`.
 - [x] Create design tokens and only the primitives needed by initial screens.
-- [ ] Build responsive navigation and page layout from the supplied design.
+- [x] Build responsive navigation and page layout from the supplied design.
 - [x] Configure server-only `BACKEND_URL` and an allowlisted same-origin API bridge.
 - [x] Generate OpenAPI types; implement shared fetch/error handling and query serialization.
 - [x] Add query provider, safe backend-unavailable state, and local setup instructions.
 
 Backend connection: `GET /health`, `/openapi.json`; FastAPI remains the source of application data. Exit: local frontend reaches the actual backend, secrets remain server-side, and navigation/error handling works. Review the shell and explain browser → bridge → FastAPI before proceeding.
+
+**Verified November 30, 2026:**
+
+- `npm run typecheck`, `npm run lint` and `npm run build` pass.
+- With the backend running, the nav shows "Backend connected". With it stopped, the bridge returns 502 `backend_unavailable` and the app shows "Backend unavailable" plus the banner. Checked in headless Chrome at 320px and 1280px.
+- Nav at 320, 375, 639, 640 and 1280px: all four tabs visible, two rows under 640px, one row from 640px, no sideways scroll, and the keyboard focus outline is visible.
+- Bridge (curl): allowed routes pass status codes and FastAPI error bodies through. Unlisted routes (`/openapi.json`, deprecated `/runs/{id}/assessments`, `POST /health`) return 404.
+- Repo-root `.env` is git-ignored. No `NEXT_PUBLIC_` variables exist, and the browser bundle contains no backend URL or key names.
+
+**Still incomplete:**
+
+- Design source is the Figma file `bLfP7UAAqY5F6JGYAkcKoW`. The pen.dev/HTML handoff in Milestone 0 has not happened.
+- No automated tests yet. Vitest and Playwright are not set up, so all checks above were manual or scripted one-offs.
+- Multipart CSV upload through the bridge is untested. It will be tested in Milestone 2 with the synthetic fixture.
+- The milestone review together, explaining browser → bridge → FastAPI, is still pending.
 
 ## Milestone 2 — Complete upload and Batch workflow
 

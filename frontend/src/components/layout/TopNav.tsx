@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BackendStatusLabel } from "./BackendStatus";
 
 const tabs = [
   { href: "/overview", label: "Overview" },
@@ -26,6 +27,11 @@ export default function TopNav() {
           />
           <span className="text-base font-bold tracking-[0.14em]">CYERA</span>
         </Link>
+
+        {/* Right edge: beside the logo on narrow screens, after the tabs on desktop. */}
+        <div className="ml-auto sm:order-last">
+          <BackendStatusLabel />
+        </div>
 
         {/* Under 640px: full-width second row below the logo. 640px and up: inline, as on desktop. */}
         <ul className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 sm:w-auto sm:flex-nowrap">

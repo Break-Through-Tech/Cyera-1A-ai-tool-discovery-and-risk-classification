@@ -6,29 +6,39 @@ Next.js (App Router) + TypeScript + Tailwind v4 + TanStack Query.
 
 ## Run locally
 
-You need the backend running first. See [backend/README.md](../backend/README.md).
+1. **Backend API key.** Create `.env` in the repo root (not in `frontend/`) with:
 
-```bash
-# Terminal 1: backend on http://127.0.0.1:8000
-cd backend
-source .venv/bin/activate
-uvicorn app.main:create_app --factory
+   ```
+   TYPESAFE_API_KEY=your-key-here
+   ```
 
-# Terminal 2: frontend on http://localhost:3000
-cd frontend
-npm install
-npm run dev
-```
+   The backend reads this for AI analysis of uploads. It is git-ignored, and the frontend never reads it. The health check works without it.
 
-If the backend is not running, every page shows a "Can't reach the analysis backend" banner with a **Try again** button.
+2. **Start the backend** (terminal 1), on http://127.0.0.1:8000. First-time setup is in [backend/README.md](../backend/README.md).
 
-### Configuration
+   ```bash
+   cd backend
+   source .venv/bin/activate
+   uvicorn app.main:create_app --factory
+   ```
 
-| Variable | Where | Default | Purpose |
-|---|---|---|---|
-| `BACKEND_URL` | `frontend/.env.local` (optional) | `http://127.0.0.1:8000` | Where the API bridge forwards requests. Server-only. |
+3. **Optional: point the frontend at a different backend.** Create `frontend/.env.local` with:
 
-The frontend needs no API keys. `TYPESAFE_API_KEY` and `GEMINI_API_KEY` belong to the backend only and must never be added here.
+   ```
+   BACKEND_URL=http://127.0.0.1:8000
+   ```
+
+   This is only needed if the backend is somewhere other than that default. The value is read on the server only. Never prefix it with `NEXT_PUBLIC_`, because that would put it in the browser bundle.
+
+4. **Start the frontend** (terminal 2), on http://localhost:3000.
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+The nav shows **Backend connected** when everything is up. If the backend is stopped, it shows **Backend unavailable**, and each page shows a banner with a **Try again** button.
 
 ## How the browser talks to the backend
 

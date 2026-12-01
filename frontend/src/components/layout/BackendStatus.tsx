@@ -1,18 +1,29 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { api, type ResponseOf } from "@/lib/api/client";
+import { useBackendHealth } from "@/lib/api/useBackendHealth";
 
-// Calls GET /health through the same-origin bridge and shows a banner
-// only when the backend cannot be reached.
+// Small label in the nav: checking / connected / unavailable.
+// Uses accent and neutral colors only; red/amber/green are reserved for risk data.
+export function BackendStatusLabel() {
+  const health = useBackendHealth();
+
+  const state = health.isPending
+    ? { text: "Checking backend…", dot: "bg-faint" }
+    : health.isError
+      ? { text: "Backend unavailable", dot: "border border-muted bg-transparent" }
+      : { text: "Backend connected", dot: "bg-accent" };
+
+  return (
+    <p role="status" className="flex shrink-0 items-center gap-2 text-xs text-muted">
+      <span aria-hidden="true" className={`size-2 rounded-full ${state.dot}`} />
+      {state.text}
+    </p>
+  );
+}
+
+// Banner at the top of each page, shown only when the backend can't be reached.
 export default function BackendStatus() {
-  const health = useQuery({
-    queryKey: ["health"],
-    queryFn: ({ signal }) =>
-      api.get<ResponseOf<"health_health_get">>("/health", { signal }),
-    retry: false, // show the banner right away
-    refetchOnWindowFocus: true, // recheck when you come back to the tab
-  });
+  const health = useBackendHealth();
 
   if (!health.isError) return null;
 
