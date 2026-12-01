@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { applicationEventsHref } from "@/features/events/filters";
+import { contextHref } from "@/features/risk/ContextList";
+import { riskHref } from "@/features/risk/filters";
+import { EMPTY_SCOPE } from "@/lib/scope";
+import { backLabel, backTarget } from "@/lib/backLink";
 import { useBatchNames } from "@/features/scope/Coverage";
 import { useRun } from "@/features/data/api";
 import { ApiError, type Schemas } from "@/lib/api/client";
 import { formatCount, formatDateTime } from "@/lib/format/datetime";
-import { aiLabel, identityLabel } from "@/lib/format/labels";
+import { aiLabel, humanize, identityLabel } from "@/lib/format/labels";
 import { useApplication, type ApplicationDetail as Detail, type SubjectKind } from "./api";
-import { explain, humanize, methodLabel, sourceLabel } from "./reasons";
+import { methodLabel, sourceLabel } from "@/lib/format/reasons";
+import { Code, Fact, Reason } from "@/components/ui/Explained";
 import TierChip from "./TierChip";
 
 type Candidate = Schemas["CandidateOut"];
@@ -32,7 +39,7 @@ export default function ApplicationDetail({
   const app = useApplication(runId, subjectKind, subjectId);
   const back = (
     <Link href={backHref} className={`text-sm text-accent underline-offset-4 hover:underline ${focusRing}`}>
-      ← Back to AI Inventory
+      ← {backLabel(backHref)}
     </Link>
   );
 
@@ -95,31 +102,6 @@ function RunLine({ runId, batchId }: { runId: string; batchId: string }) {
         </span>
       )}
     </p>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5">{children}</dd>
-    </div>
-  );
-}
-
-function Code({ code }: { code: string | null | undefined }) {
-  if (!code) return null;
-  return <code className="ml-1 rounded-sm bg-canvas px-1 text-xs text-faint">{code}</code>;
-}
-
-/** A reason with its plain explanation and raw code. */
-function Reason({ code }: { code: string | null | undefined }) {
-  if (!code) return null;
-  return (
-    <span className="text-sm text-muted">
-      {explain(code) ?? humanize(code)}
-      <Code code={code} />
-    </span>
   );
 }
 
@@ -338,12 +320,21 @@ function SourceLine({ source }: { source: Source | null | undefined }) {
 }
 
 function Activity({ detail: d }: { detail: Detail }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const a = d.activity;
   return (
     <section aria-labelledby="activity-title" className={panel}>
       <h2 id="activity-title" className="font-bold">Activity in this run</h2>
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-        <Fact label="Events">{formatCount(a.event_count)}</Fact>
+        <Fact label="Events">
+          <Link
+            href={applicationEventsHref(d.summary, backTarget(pathname, searchParams))}
+            className={`text-accent underline underline-offset-4 ${focusRing}`}
+          >
+            See the {formatCount(a.event_count)} events
+          </Link>
+        </Fact>
         <Fact label="Observed">
           {formatDateTime(a.first_observed_at)} to {formatDateTime(a.last_observed_at)}
         </Fact>
@@ -354,6 +345,14 @@ function Activity({ detail: d }: { detail: Detail }) {
 }
 
 function Contexts({ detail: d }: { detail: Detail }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const here = backTarget(pathname, searchParams);
+  const toolId = d.identity.tool_id;
+  // All of this tool's contexts in this run, on the Risk page.
+  const allContexts = toolId
+    ? riskHref({ ...EMPTY_SCOPE, runIds: [d.run_id] }, { toolIds: [toolId] })
+    : null;
   const uc = d.usage_contexts;
   const risk = d.risk;
   const policy = d.policy_status;
@@ -375,6 +374,11 @@ function Contexts({ detail: d }: { detail: Detail }) {
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
             <Fact label="Highest contextual tier">
               <TierChip tier={risk.highest_tier} />
+              {allContexts && (
+                <Link href={allContexts} className={`ml-2 text-xs text-accent underline underline-offset-4 ${focusRing}`}>
+                  See on Risk
+                </Link>
+              )}
             </Fact>
             <Fact label="Contexts by tier">
               {Object.entries(risk.tier_counts).map(([t, n]) => `${t === "unresolved" ? "Unresolved" : t} ${n}`).join(" · ") || "–"}
@@ -411,7 +415,14 @@ function Contexts({ detail: d }: { detail: Detail }) {
               <tbody>
                 {uc.references.map((c) => (
                   <tr key={c.context_number} className="border-t border-line align-top">
-                    <th scope="row" className="py-2 pr-3 font-normal">#{c.context_number}</th>
+                    <th scope="row" className="py-2 pr-3 font-normal">
+                      <Link
+                        href={contextHref(c, here)}
+                        className={`font-bold underline-offset-4 hover:underline ${focusRing}`}
+                      >
+                        #{c.context_number}
+                      </Link>
+                    </th>
                     <td className="py-2 pr-3">{c.department}</td>
                     <td className="py-2 pr-3">{humanize(c.usage_purpose)}</td>
                     <td className="py-2 pr-3">{humanize(c.data_sensitivity_tier)}</td>

@@ -2,12 +2,22 @@ import BarList from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { formatCount } from "@/lib/format/datetime";
 import Link from "next/link";
-import type { Overview, ToInventory } from "./api";
+import type { Overview, ToInventory, ToRisk } from "./api";
 
 type Defs = Record<string, string>;
 
 /** The four headline numbers. Each names its unit: tools, events or usage contexts. */
-export function Headline({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
+export function Headline({
+  data,
+  defs,
+  toInventory,
+  toRisk,
+}: {
+  data: Overview;
+  defs: Defs;
+  toInventory: ToInventory;
+  toRisk: ToRisk;
+}) {
   const h = data.headline;
   const total = data.activity.events;
   const stats = [
@@ -40,8 +50,8 @@ export function Headline({ data, defs, toInventory }: { data: Overview; defs: De
       value: h.flagged_contexts,
       label: "Flagged for review",
       unit: "usage contexts",
-      href: null, // links to the Risk page once it exists (Milestone 6)
-      linkText: null,
+      href: toRisk({ flagged: true }),
+      linkText: "See flagged contexts",
     },
   ];
 

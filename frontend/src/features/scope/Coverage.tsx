@@ -156,6 +156,8 @@ const SCOPE_PROBLEMS: Record<string, string> = {
   not_after_start: "The end date must be after the start date.",
   not_found: "Something in the selection no longer exists.",
   not_succeeded: "A pinned run didn't succeed, so it has no findings.",
+  literal_error: "A filter value in the link isn't one the backend accepts.",
+  requires_one_run_id: "Pick exactly one analysis run for this view.",
 };
 
 /** Explains a 404/409/422 from a scoped read and offers a way out. */

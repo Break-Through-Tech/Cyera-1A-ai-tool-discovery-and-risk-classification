@@ -37,3 +37,22 @@ const AI: Record<string, string> = {
 export function aiLabel(determination: string): string {
   return AI[determination] ?? determination.replaceAll("_", " ");
 }
+
+const POLICY: Record<string, string> = {
+  approved: "Approved",
+  unapproved: "Unapproved",
+  unknown: "Unknown",
+};
+
+/** Policy status, e.g. "unapproved" → "Unapproved". */
+export function policyLabel(status: string): string {
+  return POLICY[status] ?? status.replaceAll("_", " ");
+}
+
+/** Risk tier, e.g. "unresolved" → "Unresolved". */
+export function tierLabel(tier: string): string {
+  return tier === "unresolved" ? "Unresolved" : tier;
+}
+
+/** A snake_case code as words, e.g. "software_development" → "software development". */
+export const humanize = (code: string) => code.replaceAll("_", " ");

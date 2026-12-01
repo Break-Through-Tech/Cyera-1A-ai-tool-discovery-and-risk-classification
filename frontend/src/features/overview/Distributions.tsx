@@ -1,7 +1,7 @@
 import BarList, { type BarItem } from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { formatCount } from "@/lib/format/datetime";
-import type { Overview } from "./api";
+import type { Overview, ToRisk } from "./api";
 
 type Defs = Record<string, string>;
 
@@ -23,6 +23,7 @@ const POLICY: Record<string, { label: string; bar: string }> = {
 function toItems(
   counts: Record<string, number>,
   meta: Record<string, { label: string; bar: string }>,
+  href: (key: string) => string,
 ): BarItem[] {
   // Known values in their defined order, then anything new the backend adds.
   const keys = [...Object.keys(meta), ...Object.keys(counts).filter((k) => !(k in meta))];
@@ -33,13 +34,14 @@ function toItems(
       label: meta[k]?.label ?? k.replaceAll("_", " "),
       value: counts[k],
       barClass: meta[k]?.bar ?? "bg-faint",
+      href: counts[k] > 0 ? href(k) : undefined,
     }));
 }
 
 const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
 
 /** Usage contexts by risk tier and by policy status. */
-export function RiskAndPolicy({ data, defs }: { data: Overview; defs: Defs }) {
+export function RiskAndPolicy({ data, defs, toRisk }: { data: Overview; defs: Defs; toRisk: ToRisk }) {
   const riskTotal = sum(data.risk_distribution);
   const policyTotal = sum(data.policy_status_distribution);
 
@@ -51,7 +53,7 @@ export function RiskAndPolicy({ data, defs }: { data: Overview; defs: Defs }) {
           {formatCount(riskTotal)} usage contexts. Tiers come from a synthetic demo rubric. Lower does not mean safe.
         </p>
         <div className="mt-3">
-          <BarList caption="Usage contexts by risk tier" items={toItems(data.risk_distribution, RISK)} unit="Usage contexts" />
+          <BarList caption="Usage contexts by risk tier" items={toItems(data.risk_distribution, RISK, (k) => toRisk({ riskTiers: [k] }))} unit="Usage contexts" />
         </div>
         <Definition text={defs.risk_distribution} />
       </section>
@@ -62,7 +64,7 @@ export function RiskAndPolicy({ data, defs }: { data: Overview; defs: Defs }) {
           {formatCount(policyTotal)} usage contexts. Statuses come from synthetic policy data. Unknown is not the same as unapproved.
         </p>
         <div className="mt-3">
-          <BarList caption="Usage contexts by approval status" items={toItems(data.policy_status_distribution, POLICY)} unit="Usage contexts" />
+          <BarList caption="Usage contexts by approval status" items={toItems(data.policy_status_distribution, POLICY, (k) => toRisk({ policyStatuses: [k] }))} unit="Usage contexts" />
         </div>
         <Definition text={defs.policy_status_distribution} />
       </section>

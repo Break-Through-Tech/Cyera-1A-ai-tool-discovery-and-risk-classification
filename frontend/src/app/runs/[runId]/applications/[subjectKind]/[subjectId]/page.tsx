@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ApplicationDetail from "@/features/inventory/ApplicationDetail";
+import { safeBack } from "@/lib/backLink";
 
 export const metadata: Metadata = { title: "Application · Cyera" };
 
 const KINDS = ["tool", "candidate"] as const;
-
-/** Only follow a back link to the inventory list, never to another site. */
-function safeBack(back: string | string[] | undefined): string {
-  const b = Array.isArray(back) ? back[0] : back;
-  return b && (b === "/tools" || b.startsWith("/tools?")) ? b : "/tools";
-}
 
 export default async function ApplicationPage({
   params,
@@ -26,7 +21,7 @@ export default async function ApplicationPage({
       runId={decodeURIComponent(runId)}
       subjectKind={kind}
       subjectId={decodeURIComponent(subjectId)}
-      backHref={safeBack(back)}
+      backHref={safeBack(back, "/tools")}
     />
   );
 }

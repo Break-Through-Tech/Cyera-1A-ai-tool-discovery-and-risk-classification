@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
+import FilterChip from "@/components/ui/FilterChip";
 import { aiLabel, identityLabel } from "@/lib/format/labels";
 import {
   AI_DETERMINATIONS,
@@ -77,10 +78,10 @@ export default function InventoryFilterBar({ filters }: { filters: InventoryFilt
           <p className="text-xs text-muted">Also filtered by</p>
           <ul className="mt-1 flex flex-wrap gap-2">
             {filters.departments.map((d) => (
-              <Chip key={`d:${d}`} label={`Department: ${d}`} onRemove={() => go({ departments: filters.departments.filter((v) => v !== d) })} />
+              <FilterChip key={`d:${d}`} label={`Department: ${d}`} onRemove={() => go({ departments: filters.departments.filter((v) => v !== d) })} />
             ))}
             {filters.categories.map((c) => (
-              <Chip key={`c:${c}`} label={`Category: ${CATEGORY_OUTCOMES[c] ?? c}`} onRemove={() => go({ categories: filters.categories.filter((v) => v !== c) })} />
+              <FilterChip key={`c:${c}`} label={`Category: ${CATEGORY_OUTCOMES[c] ?? c}`} onRemove={() => go({ categories: filters.categories.filter((v) => v !== c) })} />
             ))}
           </ul>
         </div>
@@ -138,19 +139,3 @@ const CATEGORY_OUTCOMES: Record<string, string> = {
   unresolved: "Unresolved",
   inapplicable: "Not applicable",
 };
-
-function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <li className="flex items-center gap-2 rounded-md border border-line-strong px-2 py-1">
-      <span>{label}</span>
-      <button
-        type="button"
-        aria-label={`Remove ${label}`}
-        onClick={onRemove}
-        className={`text-muted hover:text-ink ${focusRing}`}
-      >
-        ✕
-      </button>
-    </li>
-  );
-}

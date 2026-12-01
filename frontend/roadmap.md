@@ -131,7 +131,7 @@ Backend connection: `GET /overview`. Exit: values agree with the API for the sel
 
 **Still incomplete:**
 
-- Links to filtered application lists were added in Milestone 5 (see below). Links from flagged contexts and the risk and policy distributions to the context list wait for Milestone 6.
+- Links to filtered application lists were added in Milestone 5, and links from flagged contexts and the risk and policy distributions to the context list in Milestone 6.
 - Charts are plain accessible tables with CSS bars. A charting library such as Recharts can be chosen during the planned restyle.
 
 ## Milestone 5 — Application inventory and ML explanation
@@ -141,7 +141,7 @@ Backend connection: `GET /overview`. Exit: values agree with the API for the sel
 - [x] Build Run-pinned details and preserve list filters on return.
 - [x] Display candidate-level AI outcome, review flags, evidence sentences, and source.
 - [x] Display category method, unresolved/inapplicable reasons, and Semantic Neighbors.
-- [ ] Link available contexts and label any highest contextual tier correctly.
+- [x] Link available contexts and label any highest contextual tier correctly.
 
 Backend connection: `GET /applications`, `GET /runs/{run_id}/applications/{subject_kind}/{subject_id}`. Exit: explain identity, AI determination, and category for one application using actual returned evidence; demonstrate an unresolved candidate too.
 
@@ -155,19 +155,27 @@ Backend connection: `GET /applications`, `GET /runs/{run_id}/applications/{subje
 - Overview links (finishes the Milestone 4 item): headline numbers, the activity breakdowns, departments and categories open the matching filtered list in the same scope. An automated check followed all 40 links in two scopes, and every list's matching events (or known tool rows) equal the Overview number. Department and category filters show as removable chips.
 - Keyboard focus is visible on every stop of the detail page, and nothing scrolls sideways at phone width.
 
-**Still incomplete:**
-
-- Context numbers on the detail page are plain text. They become links when the context detail page lands in Milestone 6. The highest contextual tier is already labelled correctly.
+- Context links were added in Milestone 6: context numbers on the detail page open the context, and "See on Risk" next to the highest contextual tier opens the Risk list for that tool and run.
 
 ## Milestone 6 — Risk investigation and activity drill-down
 
-- [ ] Build context table with tier, flags, department, purpose, sensitivity, and supported filters.
-- [ ] Build context detail with original assessed scope, rule version, facts, reasons, and unknowns.
-- [ ] Connect application ↔ context ↔ event navigation.
-- [ ] Build paginated events view using the backend-provided Run/context query.
-- [ ] Distinguish filtered activity from the original context and eligible-unresolved from inapplicable risk.
+- [x] Build context table with tier, flags, department, purpose, sensitivity, and supported filters.
+- [x] Build context detail with original assessed scope, rule version, facts, reasons, and unknowns.
+- [x] Connect application ↔ context ↔ event navigation.
+- [x] Build paginated events view using the backend-provided Run/context query.
+- [x] Distinguish filtered activity from the original context and eligible-unresolved from inapplicable risk.
 
 Backend connection: `GET /contexts`, `GET /runs/{run_id}/contexts/{context_id}`, `GET /events`. Use these instead of the deprecated assessments endpoint. Exit: analyst can answer “What use is flagged, why, and which events belong to it?” without a global Tool risk claim.
+
+**Verified December 1, 2026** (headless Chrome on the real local app with the 265-event synthetic dataset):
+
+- Exit check: Risk filtered to Flagged lists 4 contexts. Context #5 (Playbooks in Sales) shows why: unapproved, the vendor may train on customer data and no admin controls, under rule version synthetic-demo-risk-v1. "See the 13 events" lists its 13 events. Every tier is described as a property of one usage context, never of the tool.
+- Risk list: 9 contexts with tier, application, department, purpose, sensitivity, policy, flag reasons, matching events and observed dates. Tier, policy and flagged filters, plus department, category and application chips, work by click and keep the selected dates. Overview links (flagged contexts, every risk tier and approval status bar, each department's flagged count) were followed automatically: all 21 match `GET /contexts` totals in two scopes.
+- Context detail: original assessed scope, facts with unknowns marked "never treated as no", tier reasons, missing facts, flag reasons, metadata row and rule version, plus the rubric for that rule version. Context #7 (all facts unknown) reads Unresolved, never Medium. A missing context, a non-numeric ID and links to other sites are handled.
+- Events: built from the backend's `events.query` (run_ids + context_number). Paging was tested on the real 265 events (page 2 starts at evt_000051, page 6 shows 251–265). With a date filter the page says the context was assessed on 32 events, 13 match, and the assessment is not recalculated. A context or candidate filter without exactly one run shows a plain message.
+- Navigation: application ↔ context ↔ events in every direction, with back links that name their destination. Nested back links are capped so the URL never grows past about 1,000 characters.
+- Eligible but unresolved risk (a context with tier Unresolved and its missing facts) is shown separately from inapplicable risk (no context, with the reason, e.g. identity or AI determination unresolved).
+- Keyboard focus is visible on all 28 stops of the events page and all 10 of the context page. No sideways page scroll at phone width.
 
 ## Milestone 7 — Evidence inspection and complete core demo
 

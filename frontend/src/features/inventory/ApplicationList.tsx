@@ -9,6 +9,7 @@ import {
   useBatchNames,
 } from "@/features/scope/Coverage";
 import Definition from "@/components/ui/Definition";
+import Pager from "@/components/ui/Pager";
 import { formatCount } from "@/lib/format/datetime";
 import { aiLabel, identityLabel } from "@/lib/format/labels";
 import type { Scope } from "@/lib/scope";
@@ -45,7 +46,6 @@ export default function ApplicationList({ scope, filters }: { scope: Scope; filt
   const defs = s.count_definitions;
   const back = `/tools${withInventoryFilters(searchParams, filters)}`;
   const multiBatch = s.selections.length > 1;
-  const lastPage = Math.max(1, Math.ceil(total / INVENTORY_PAGE_SIZE));
   const pageHref = (page: number) => `/tools${withInventoryFilters(searchParams, { ...filters, page })}`;
 
   return (
@@ -94,17 +94,15 @@ export default function ApplicationList({ scope, filters }: { scope: Scope; filt
               </table>
             </div>
 
-            <nav aria-label="Application pages" className="mt-4 flex items-center justify-between text-sm text-muted">
-              <p>
-                Showing {formatCount(offset + 1)}–{formatCount(offset + items.length)} of {formatCount(total)}
-              </p>
-              {lastPage > 1 && (
-                <div className="flex gap-2">
-                  <PageLink href={pageHref(filters.page - 1)} disabled={filters.page <= 1}>Previous</PageLink>
-                  <PageLink href={pageHref(filters.page + 1)} disabled={filters.page >= lastPage}>Next</PageLink>
-                </div>
-              )}
-            </nav>
+            <Pager
+              label="Application pages"
+              page={filters.page}
+              pageSize={INVENTORY_PAGE_SIZE}
+              offset={offset}
+              shown={items.length}
+              total={total}
+              pageHref={pageHref}
+            />
           </>
         )}
       </div>
@@ -174,15 +172,5 @@ function Tier({ app: a }: { app: Application }) {
       </span>
       {a.investigation_flag && <span className="block text-xs">⚑ Flagged for review</span>}
     </span>
-  );
-}
-
-function PageLink({ href, disabled, children }: { href: string; disabled: boolean; children: React.ReactNode }) {
-  const style = "rounded-md border border-line-strong px-3 py-1.5";
-  if (disabled) return <span aria-disabled="true" className={`${style} opacity-40`}>{children}</span>;
-  return (
-    <Link href={href} scroll={false} className={`${style} text-ink hover:bg-surface-raised ${focusRing}`}>
-      {children}
-    </Link>
   );
 }

@@ -57,7 +57,9 @@ export default function TopNav({ scopeSearch = "" }: { scopeSearch?: string }) {
               pathname === tab.href ||
               pathname.startsWith(`${tab.href}/`) ||
               // Run-pinned application details belong to the AI Inventory tab.
-              (tab.href === "/tools" && /^\/runs\/[^/]+\/applications\//.test(pathname));
+              (tab.href === "/tools" && /^\/runs\/[^/]+\/applications\//.test(pathname)) ||
+              // Run-pinned context details and event drill-downs belong to the Risk tab.
+              (tab.href === "/risk" && (/^\/runs\/[^/]+\/contexts\//.test(pathname) || pathname === "/events"));
             return (
               <li key={tab.href} className="shrink-0">
                 <Link

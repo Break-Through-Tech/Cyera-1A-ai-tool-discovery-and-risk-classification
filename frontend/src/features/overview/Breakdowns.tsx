@@ -5,7 +5,7 @@ import BarList from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { useBatchNames } from "@/features/scope/Coverage";
 import { formatCount } from "@/lib/format/datetime";
-import type { Overview, ToInventory } from "./api";
+import type { Overview, ToInventory, ToRisk } from "./api";
 
 type Defs = Record<string, string>;
 
@@ -15,7 +15,17 @@ const th = "px-4 py-2.5 font-normal";
 const td = "px-4 py-2.5 tabular-nums";
 
 /** Per department: all events, AI events and flagged usage contexts. */
-export function Departments({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
+export function Departments({
+  data,
+  defs,
+  toInventory,
+  toRisk,
+}: {
+  data: Overview;
+  defs: Defs;
+  toInventory: ToInventory;
+  toRisk: ToRisk;
+}) {
   return (
     <section aria-labelledby="departments-title" className="rounded-lg border border-line bg-surface px-5 py-4">
       <h2 id="departments-title" className="font-bold">Departments</h2>
@@ -50,7 +60,19 @@ export function Departments({ data, defs, toInventory }: { data: Overview; defs:
                   <td className={`${td} text-right text-muted`}>
                     {d.events > 0 ? `${Math.round((d.ai_positive_events / d.events) * 100)}%` : "–"}
                   </td>
-                  <td className={`${td} pr-0 text-right`}>{formatCount(d.flagged_contexts)}</td>
+                  <td className={`${td} pr-0 text-right`}>
+                    {d.flagged_contexts > 0 ? (
+                      <Link
+                        href={toRisk({ departments: [d.department], flagged: true })}
+                        aria-label={`${d.flagged_contexts} flagged context${d.flagged_contexts === 1 ? "" : "s"} in ${d.department}`}
+                        className={`underline decoration-line-strong underline-offset-4 hover:decoration-accent ${focusRing}`}
+                      >
+                        {formatCount(d.flagged_contexts)}
+                      </Link>
+                    ) : (
+                      formatCount(d.flagged_contexts)
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

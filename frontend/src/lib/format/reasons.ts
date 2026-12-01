@@ -1,7 +1,7 @@
-// Plain-language explanations for codes in an application detail. The raw
-// code is always shown next to the explanation so it stays traceable.
-// Codes come from backend/app (identity, ai_determination, enrichment,
-// category and pipeline/risk). Unknown codes fall back to the raw code.
+// Plain-language explanations for backend codes on the application and
+// context pages. The raw code is always shown next to the explanation so it
+// stays traceable. Codes come from backend/app (identity, ai_determination,
+// enrichment, category and pipeline/risk). Unknown codes fall back to the raw code.
 
 const TEXT: Record<string, string> = {
   // Identity basis and reasons
@@ -39,7 +39,7 @@ const TEXT: Record<string, string> = {
   // Contexts, policy and risk
   identity_unresolved: "Not applicable because the tool's identity is unresolved.",
   no_usage_context: "Not applicable because there is no usage context.",
-  high_tier: "A usage context is in the High tier.",
+  high_tier: "The usage context is in the High tier.",
   unapproved_tool: "The tool is not approved by policy.",
   approved_tool: "The tool is approved by policy.",
   customer_data_training_permitted: "The vendor may train on customer data.",
@@ -75,5 +75,13 @@ export function sourceLabel(kind: string): string {
   return SOURCE[kind] ?? kind.replaceAll("_", " ");
 }
 
-/** "software_development" → "software development". */
-export const humanize = (code: string) => code.replaceAll("_", " ");
+const FACTS: Record<string, string> = {
+  policy_status: "Policy status",
+  training_on_customer_data: "Vendor may train on customer data",
+  admin_controls_available: "Admin controls available",
+};
+
+/** A risk rubric fact name, e.g. "training_on_customer_data". */
+export function factLabel(name: string): string {
+  return FACTS[name] ?? name.replaceAll("_", " ");
+}
