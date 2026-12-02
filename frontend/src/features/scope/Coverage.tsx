@@ -17,7 +17,9 @@ const focusRing =
 
 export function useBatchNames() {
   const options = useBatchOptions();
-  const names = new Map(options.data?.items.map((b) => [b.batch_id, b.original_filename]));
+  const names = new Map(
+    options.data?.items.map((b) => [b.batch_id, b.original_filename]),
+  );
   return (batchId: string) => names.get(batchId) ?? batchId;
 }
 
@@ -27,33 +29,51 @@ export function CoverageSummary({ scope }: { scope: ScopeOut }) {
   const { coverage, event_time } = scope;
 
   return (
-    <section aria-label="Data used for these findings" className="rounded-lg border border-line px-5 py-4 text-sm">
-      <h2 className="text-xs text-muted">Findings come from</h2>
-      <ul className="mt-2 space-y-2">
-        {coverage.batches.map((b) => (
-          <BatchLine key={b.batch_id} batch={b} name={nameOf(b.batch_id)} />
-        ))}
-      </ul>
+    <section
+      aria-label="Data used for these findings"
+      className="coverage-summary rounded-lg border border-line px-5 py-4 text-sm"
+    >
+      <details className="coverage-details">
+        <summary>
+          Analysis coverage · {coverage.batches.length} dataset
+          {coverage.batches.length === 1 ? "" : "s"} · {scope.selections.length}{" "}
+          selected run{scope.selections.length === 1 ? "" : "s"}
+        </summary>
+        <h2 className="sr-only">Findings come from</h2>
+        <ul className="mt-2 space-y-2">
+          {coverage.batches.map((b) => (
+            <BatchLine key={b.batch_id} batch={b} name={nameOf(b.batch_id)} />
+          ))}
+        </ul>
 
-      <p className="mt-3 text-muted">
-        {event_time.start || event_time.end ? (
-          <>
-            Events{event_time.start ? ` from ${formatDateTime(event_time.start)}` : ""}
-            {event_time.end ? ` up to (not including) ${formatDateTime(event_time.end)}` : ""}.
-          </>
-        ) : (
-          "All event dates."
-        )}{" "}
-        {event_time.observed.first && event_time.observed.last ? (
-          <span className="text-faint">
-            Matching activity runs from {formatDateTime(event_time.observed.first)} to{" "}
-            {formatDateTime(event_time.observed.last)}.
-          </span>
-        ) : (
-          <span className="text-faint">No matching activity in this window.</span>
-        )}
-      </p>
-
+        <p className="mt-3 text-muted">
+          {event_time.start || event_time.end ? (
+            <>
+              Events
+              {event_time.start
+                ? ` from ${formatDateTime(event_time.start)}`
+                : ""}
+              {event_time.end
+                ? ` up to (not including) ${formatDateTime(event_time.end)}`
+                : ""}
+              .
+            </>
+          ) : (
+            "All event dates."
+          )}{" "}
+          {event_time.observed.first && event_time.observed.last ? (
+            <span className="text-faint">
+              Matching activity runs from{" "}
+              {formatDateTime(event_time.observed.first)} to{" "}
+              {formatDateTime(event_time.observed.last)}.
+            </span>
+          ) : (
+            <span className="text-faint">
+              No matching activity in this window.
+            </span>
+          )}
+        </p>
+      </details>
       <CoverageWarnings warnings={coverage.warnings} nameOf={nameOf} />
     </section>
   );
@@ -63,7 +83,10 @@ function BatchLine({ batch, name }: { batch: BatchCoverage; name: string }) {
   const sel = batch.selected_run;
   const latest = batch.latest_attempt;
   const link = (
-    <Link href={`/data/${encodeURIComponent(batch.batch_id)}`} className={`font-bold underline-offset-4 hover:underline ${focusRing}`}>
+    <Link
+      href={`/data/${encodeURIComponent(batch.batch_id)}`}
+      className={`font-bold underline-offset-4 hover:underline ${focusRing}`}
+    >
       {name}
     </Link>
   );
@@ -71,7 +94,10 @@ function BatchLine({ batch, name }: { batch: BatchCoverage; name: string }) {
   if (!sel) {
     return (
       <li>
-        {link} <span className="text-muted">· no successful analysis, so it adds no findings</span>
+        {link}{" "}
+        <span className="text-muted">
+          · no successful analysis, so it adds no findings
+        </span>
       </li>
     );
   }
@@ -105,14 +131,20 @@ function CoverageWarnings({
   return (
     <div className="mt-3 border-t border-line pt-3">
       <h3 className="text-xs text-muted">
-        {shown.length === 1 ? "1 note about this data" : `${shown.length} notes about this data`}
+        {shown.length === 1
+          ? "1 note about this data"
+          : `${shown.length} notes about this data`}
       </h3>
       <ul className="mt-2 space-y-1.5">
         {shown.map((w, i) => (
           <li key={`${w.code}-${w.batch_id}-${i}`} className="flex gap-2">
-            <span aria-hidden="true" className="text-accent">!</span>
+            <span aria-hidden="true" className="text-accent">
+              !
+            </span>
             <span>
-              {w.batch_id && <strong className="font-bold">{nameOf(w.batch_id)}: </strong>}
+              {w.batch_id && (
+                <strong className="font-bold">{nameOf(w.batch_id)}: </strong>
+              )}
               <span className="text-muted">{w.message}</span>
             </span>
           </li>
@@ -131,7 +163,9 @@ export function CoverageEmptyState({ scope }: { scope: ScopeOut }) {
   return (
     <div className="rounded-lg border border-dashed border-line-strong px-5 py-10 text-center">
       <p className="font-bold">
-        {noBatches ? "No datasets uploaded yet" : "No successful analysis in this selection"}
+        {noBatches
+          ? "No datasets uploaded yet"
+          : "No successful analysis in this selection"}
       </p>
       <p className="mt-1 text-sm text-muted">
         {noBatches
@@ -150,8 +184,10 @@ export function CoverageEmptyState({ scope }: { scope: ScopeOut }) {
 
 // Plain explanations for the scope errors the backend can return.
 const SCOPE_PROBLEMS: Record<string, string> = {
-  outside_selected_batches: "A pinned run belongs to a dataset that isn't selected.",
-  multiple_runs_for_batch: "Two runs of the same dataset are pinned. Pin only one per dataset.",
+  outside_selected_batches:
+    "A pinned run belongs to a dataset that isn't selected.",
+  multiple_runs_for_batch:
+    "Two runs of the same dataset are pinned. Pin only one per dataset.",
   not_utc: "Dates must be in UTC.",
   not_after_start: "The end date must be after the start date.",
   not_found: "Something in the selection no longer exists.",
@@ -161,7 +197,13 @@ const SCOPE_PROBLEMS: Record<string, string> = {
 };
 
 /** Explains a 404/409/422 from a scoped read and offers a way out. */
-export function ScopeError({ error, resetHref }: { error: Error; resetHref: string }) {
+export function ScopeError({
+  error,
+  resetHref,
+}: {
+  error: Error;
+  resetHref: string;
+}) {
   let title = "Findings couldn't load";
   let detail = error.message;
 
@@ -176,17 +218,25 @@ export function ScopeError({ error, resetHref }: { error: Error; resetHref: stri
       detail = "The link may be old or the run ID may be wrong.";
     } else if (error.code === "run_not_succeeded") {
       title = "A pinned run has no findings";
-      detail = "Only a successful analysis has findings. Unpin it or pick a successful attempt from the dataset's history.";
+      detail =
+        "Only a successful analysis has findings. Unpin it or pick a successful attempt from the dataset's history.";
     } else if (error.code === "invalid_request") {
       title = "This selection isn't valid";
-      const errors = (error.details as { errors?: { problem: string }[] } | undefined)?.errors ?? [];
-      const reasons = [...new Set(errors.map((e) => SCOPE_PROBLEMS[e.problem] ?? e.problem))];
+      const errors =
+        (error.details as { errors?: { problem: string }[] } | undefined)
+          ?.errors ?? [];
+      const reasons = [
+        ...new Set(errors.map((e) => SCOPE_PROBLEMS[e.problem] ?? e.problem)),
+      ];
       detail = reasons.join(" ") || error.message;
     }
   }
 
   return (
-    <div role="alert" className="rounded-lg border border-line-strong bg-surface px-5 py-4">
+    <div
+      role="alert"
+      className="rounded-lg border border-line-strong bg-surface px-5 py-4"
+    >
       <p className="font-bold">{title}</p>
       <p className="mt-1 text-sm text-muted">{detail}</p>
       <Link

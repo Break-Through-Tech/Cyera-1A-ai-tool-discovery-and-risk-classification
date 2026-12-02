@@ -1,3 +1,4 @@
+import PageHeader from "@/components/layout/PageHeader";
 import type { Metadata } from "next";
 import BatchTable from "@/features/data/BatchTable";
 import UploadPanel from "@/features/data/UploadPanel";
@@ -11,10 +12,11 @@ export default async function DataPage({ searchParams }: PageProps<"/data">) {
 
   return (
     <section>
-      <h1 className="text-2xl font-bold">Data</h1>
-      <p className="mt-2 text-sm text-muted">
-        Uploaded activity datasets and the status of their latest analysis.
-      </p>
+      <PageHeader
+        title="Data & analysis"
+        description="Turn enterprise activity into a traceable governance assessment."
+        dataPage
+      />
       <div className="mt-6">
         <UploadPanel />
       </div>

@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import Icon from "@/components/ui/Icon";
 import { useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { formatCount } from "@/lib/format/datetime";
 import { phaseLabel } from "@/lib/format/labels";
 import { useUploadBatch, type UploadResult } from "./api";
 
-const REQUIRED_COLUMNS = ["event_id", "timestamp", "employee_id", "department", "application_name", "domain"];
-const OPTIONAL_COLUMNS = ["job_role", "event_type", "usage_purpose", "data_sensitivity_tier"];
+const REQUIRED_COLUMNS = [
+  "event_id",
+  "timestamp",
+  "employee_id",
+  "department",
+  "application_name",
+  "domain",
+];
+const OPTIONAL_COLUMNS = [
+  "job_role",
+  "event_type",
+  "usage_purpose",
+  "data_sensitivity_tier",
+];
 
 // Backend problem codes (backend/app/ingestion/activity.py) in plain words.
 const PROBLEMS: Record<string, string> = {
@@ -21,11 +34,16 @@ const PROBLEMS: Record<string, string> = {
   duplicate_column: "Column appears more than once.",
   wrong_field_count: "Row has a different number of fields than the header.",
   missing_value: "Required value is empty.",
-  invalid_timestamp: "Timestamp must be UTC with seconds, like 2026-11-01T12:00:00Z.",
+  invalid_timestamp:
+    "Timestamp must be UTC with seconds, like 2026-11-01T12:00:00Z.",
   duplicate_event_id: "event_id is used more than once.",
 };
 
-type UploadError = { line: number | null; field: string | null; problem: string };
+type UploadError = {
+  line: number | null;
+  field: string | null;
+  problem: string;
+};
 
 function uploadErrors(error: ApiError): UploadError[] {
   const errors = (error.details as { errors?: unknown } | undefined)?.errors;
@@ -40,6 +58,7 @@ export default function UploadPanel() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const upload = useUploadBatch();
+  const [dragging, setDragging] = useState(false);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -50,32 +69,67 @@ export default function UploadPanel() {
   return (
     <section
       aria-labelledby={`${inputId}-title`}
-      className="rounded-lg border border-line bg-surface px-5 py-5"
+      className="upload-panel rounded-lg border border-line bg-surface px-5 py-5"
     >
-      <h2 id={`${inputId}-title`} className="font-bold">Upload activity CSV</h2>
+      <h2 id={`${inputId}-title`} className="font-bold">
+        Upload activity CSV
+      </h2>
 
-      <form onSubmit={submit} className="mt-3 flex flex-wrap items-center gap-3">
-        <label htmlFor={inputId} className="sr-only">CSV file</label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          accept=".csv,text/csv"
-          aria-describedby={helpId}
-          disabled={upload.isPending}
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            upload.reset(); // a new file clears the previous result
+      <form onSubmit={submit}>
+        <div
+          className={`upload-dropzone ${dragging ? "drag-active" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!upload.isPending) setDragging(true);
           }}
-          className="max-w-full text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line-strong file:bg-surface-raised file:px-3 file:py-1.5 file:text-sm file:text-ink disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        />
-        <button
-          type="submit"
-          disabled={!file || upload.isPending}
-          className="rounded-md bg-accent-strong px-4 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            if (upload.isPending) return;
+            setFile(e.dataTransfer.files[0] ?? null);
+            upload.reset();
+            if (inputRef.current) inputRef.current.value = "";
+          }}
         >
-          {upload.isPending ? "Uploading…" : "Upload and analyze"}
-        </button>
+          <Icon name="upload" />
+          <h3>{file ? file.name : "Drop your activity CSV here"}</h3>
+          <p>
+            {file
+              ? `${(file.size / 1024).toFixed(1)} KB · Ready to validate and analyze`
+              : "Bring your enterprise activity into one clear view."}
+          </p>
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="file"
+            accept=".csv,text/csv"
+            aria-describedby={helpId}
+            aria-label="CSV file"
+            disabled={upload.isPending}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              upload.reset();
+            }}
+            className="upload-file-input"
+          />
+          <label htmlFor={inputId} className="upload-file-label">
+            {file ? "Choose another file" : "Browse files"}
+          </label>
+        </div>
+        <div className="upload-actions">
+          <p>
+            CSV format · Validated before analysis · Original events preserved
+          </p>
+          <button
+            type="submit"
+            disabled={!file || upload.isPending}
+            className="ui-button primary"
+          >
+            <Icon name="data" />
+            {upload.isPending ? "Uploading…" : "Upload and analyze"}
+          </button>
+        </div>
       </form>
 
       <details id={helpId} className="mt-3 text-sm text-muted">
@@ -86,18 +140,25 @@ export default function UploadPanel() {
           <p>
             Required columns:{" "}
             {REQUIRED_COLUMNS.map((c, i) => (
-              <span key={c}>{i > 0 && ", "}<code className="text-ink">{c}</code></span>
+              <span key={c}>
+                {i > 0 && ", "}
+                <code className="text-ink">{c}</code>
+              </span>
             ))}
           </p>
           <p>
             Optional:{" "}
             {OPTIONAL_COLUMNS.map((c, i) => (
-              <span key={c}>{i > 0 && ", "}<code className="text-ink">{c}</code></span>
+              <span key={c}>
+                {i > 0 && ", "}
+                <code className="text-ink">{c}</code>
+              </span>
             ))}
           </p>
           <p>
-            Timestamps are UTC with seconds, e.g. <code className="text-ink">2026-11-01T12:00:00Z</code>.
-            Other columns aren&apos;t allowed.
+            Timestamps are UTC with seconds, e.g.{" "}
+            <code className="text-ink">2026-11-01T12:00:00Z</code>. Other
+            columns aren&apos;t allowed.
           </p>
         </div>
       </details>
@@ -105,10 +166,15 @@ export default function UploadPanel() {
       <div aria-live="polite" className="empty:hidden mt-4">
         {upload.isPending && <Pending fileName={file?.name ?? "file"} />}
         {upload.isSuccess && <Success result={upload.data} />}
-        {upload.isError && <Failure error={upload.error} onDismiss={() => {
-          upload.reset();
-          if (inputRef.current) inputRef.current.focus();
-        }} />}
+        {upload.isError && (
+          <Failure
+            error={upload.error}
+            onDismiss={() => {
+              upload.reset();
+              if (inputRef.current) inputRef.current.focus();
+            }}
+          />
+        )}
       </div>
     </section>
   );
@@ -139,18 +205,41 @@ function Success({ result }: { result: UploadResult }) {
 
   if (duplicate) {
     title = "This file was already uploaded";
-    body = <>No new dataset was created. It matches <strong className="text-ink">{batch.original_filename}</strong>, which is already in the list.</>;
+    body = (
+      <>
+        No new dataset was created. It matches{" "}
+        <strong className="text-ink">{batch.original_filename}</strong>, which
+        is already in the list.
+      </>
+    );
   } else if (run?.status === "succeeded") {
     title = "Upload complete and analyzed";
-    body = <>{formatCount(batch.event_count)} events from <strong className="text-ink">{batch.original_filename}</strong>.</>;
+    body = (
+      <>
+        {formatCount(batch.event_count)} events from{" "}
+        <strong className="text-ink">{batch.original_filename}</strong>.
+      </>
+    );
   } else if (run?.status === "failed") {
     // HTTP success is not analysis success.
     title = "Upload saved, but analysis failed";
     body = (
       <>
-        The dataset was stored ({formatCount(batch.event_count)} events), but its analysis didn&apos;t finish
-        {run.failure?.phase ? <> during <strong className="text-ink">{phaseLabel(run.failure.phase)}</strong></> : null}.
-        {run.failure?.summary ? <span className="mt-1 block">{run.failure.summary}</span> : null}
+        The dataset was stored ({formatCount(batch.event_count)} events), but
+        its analysis didn&apos;t finish
+        {run.failure?.phase ? (
+          <>
+            {" "}
+            during{" "}
+            <strong className="text-ink">
+              {phaseLabel(run.failure.phase)}
+            </strong>
+          </>
+        ) : null}
+        .
+        {run.failure?.summary ? (
+          <span className="mt-1 block">{run.failure.summary}</span>
+        ) : null}
       </>
     );
   } else {
@@ -159,7 +248,10 @@ function Success({ result }: { result: UploadResult }) {
   }
 
   return (
-    <div role="status" className="rounded-md border border-line-strong px-4 py-3">
+    <div
+      role="status"
+      className="rounded-md border border-line-strong px-4 py-3"
+    >
       <p className="text-sm font-bold">{title}</p>
       {body && <p className="mt-1 text-sm text-muted">{body}</p>}
       <Link
@@ -172,19 +264,36 @@ function Success({ result }: { result: UploadResult }) {
   );
 }
 
-function Failure({ error, onDismiss }: { error: Error; onDismiss: () => void }) {
+function Failure({
+  error,
+  onDismiss,
+}: {
+  error: Error;
+  onDismiss: () => void;
+}) {
   if (error instanceof ApiError && error.code === "invalid_upload") {
     const errors = uploadErrors(error);
     return (
-      <div role="alert" className="rounded-md border border-line-strong px-4 py-3">
-        <p className="text-sm font-bold">The file was rejected. No dataset was created.</p>
-        <p className="mt-1 text-sm text-muted">Fix these problems and upload again:</p>
+      <div
+        role="alert"
+        className="rounded-md border border-line-strong px-4 py-3"
+      >
+        <p className="text-sm font-bold">
+          The file was rejected. No dataset was created.
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          Fix these problems and upload again:
+        </p>
         <ul className="mt-2 space-y-1 text-sm">
           {errors.slice(0, MAX_ERRORS_SHOWN).map((e, i) => (
             <li key={i} className="flex flex-wrap gap-x-2">
-              <span className="text-faint">{e.line !== null ? `Line ${e.line}` : "File"}</span>
+              <span className="text-faint">
+                {e.line !== null ? `Line ${e.line}` : "File"}
+              </span>
               {e.field && <code className="text-ink">{e.field}</code>}
-              <span className="text-muted">{PROBLEMS[e.problem] ?? e.problem}</span>
+              <span className="text-muted">
+                {PROBLEMS[e.problem] ?? e.problem}
+              </span>
             </li>
           ))}
         </ul>
@@ -200,11 +309,17 @@ function Failure({ error, onDismiss }: { error: Error; onDismiss: () => void }) 
   // Connection lost: the server may still have stored and analyzed the file.
   if (error instanceof ApiError && error.isUnavailable) {
     return (
-      <div role="alert" className="rounded-md border border-line-strong px-4 py-3">
-        <p className="text-sm font-bold">The connection dropped before a result came back</p>
+      <div
+        role="alert"
+        className="rounded-md border border-line-strong px-4 py-3"
+      >
+        <p className="text-sm font-bold">
+          The connection dropped before a result came back
+        </p>
         <p className="mt-1 text-sm text-muted">
-          The upload may still have been processed. Check the list below before uploading
-          again. Uploading the same file again won&apos;t create a duplicate.
+          The upload may still have been processed. Check the list below before
+          uploading again. Uploading the same file again won&apos;t create a
+          duplicate.
         </p>
         <button
           type="button"
@@ -218,7 +333,10 @@ function Failure({ error, onDismiss }: { error: Error; onDismiss: () => void }) 
   }
 
   return (
-    <div role="alert" className="rounded-md border border-line-strong px-4 py-3">
+    <div
+      role="alert"
+      className="rounded-md border border-line-strong px-4 py-3"
+    >
       <p className="text-sm font-bold">The upload didn&apos;t go through</p>
       <p className="mt-1 text-sm text-muted">{error.message}</p>
     </div>
