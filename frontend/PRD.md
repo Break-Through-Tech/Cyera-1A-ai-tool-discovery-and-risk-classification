@@ -1,8 +1,9 @@
 # Frontend product requirements
 
-Status: draft for milestone review. Updated November 24, 2026.
+Status: draft for milestone review. Updated November 25, 2026.
 Backend baseline: `d271c83`, currently included in the `frontend` branch.
 Implementation plan: [Frontend roadmap](roadmap.md).
+Repository findings and design gaps: [Backend verification](backend-verification.md).
 
 ## 1. Purpose and product outcome
 
@@ -111,7 +112,7 @@ Analysis uses backend-only `TYPESAFE_API_KEY`. Assistant configuration uses `GEM
 Important baseline distinctions:
 
 - Current runtime risk rules are `synthetic-demo-risk-v1`: unapproved plus customer-data training permitted gives High; approved plus no training plus admin controls gives Lower; other partly known combinations give Medium; all unknown gives unresolved. Read returned rules and explanations rather than duplicating them in frontend code.
-- The repository also contains risk-v2 design documents. Their existence does not mean v2 is the running evaluator.
+- The team-confirmed v2.1 rubric and runtime differ on main/backend-finish. V2.1 implementation exists on risk-analysis (`e090b40`) but is not integrated into those baselines. V1 groups usage into contexts but its tool-level governance facts do not make tiers vary solely by department/purpose/sensitivity. Preserve rule version and distinguish Lower (v1), Low (v2.1) and not_assessed; see the verification report.
 - Category neighbor voting is implemented, although ADR 0003 retains a proposed status. Record that documentation mismatch without treating the running feature as absent.
 - The assistant's document retrieval is not implemented. Public chat routes, orchestration entry points, and transport envelopes are not exposed by the current app. Controlled Python investigation is an architectural direction, not a frontend-ready capability.
 - Activity is evidence of observed application use, not proof of confidential-data submission, AI-feature use, a policy violation, or compliance.
@@ -128,7 +129,7 @@ Upload help must list required columns: `event_id`, `timestamp`, `employee_id`, 
 
 ### Overview
 
-Show backend headline metrics, AI determination distribution, flagged contexts, risk distribution, departments, categories, unresolved stages, and coverage-aware trends. Explicitly label event counts versus Tools versus Usage Contexts. Trend gaps with null counts remain unavailable coverage, not zero activity. Add charts incrementally once their data meaning and links are correct.
+Provide an all-Batch overview leading to a dedicated Batch dashboard. Headline metrics are distinct confirmed AI Tools, AI-positive events, AI-unresolved events and flagged contexts. Supporting views show AI determination distribution, risk distribution, departments, categories, unresolved stages, and coverage-aware trends. Explicitly label event counts versus Tools versus Usage Contexts. Trend gaps with null counts remain unavailable coverage, not zero activity. Add charts incrementally once their data meaning and links are correct.
 
 ### Tools
 

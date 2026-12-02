@@ -1,8 +1,8 @@
 # Frontend implementation roadmap
 
-Updated November 24, 2026. Scope and contracts: [Frontend PRD](PRD.md).
+Updated November 25, 2026. Scope and contracts: [Frontend PRD](PRD.md).
 
-Build on the `frontend` branch against the existing FastAPI backend. Start locally, use the owner's forthcoming pen.dev/HTML design, and review each completed milestone together before starting the next. This frontend roadmap supplements the repository's root `ROADMAP.md`.
+Build on the `frontend` branch against the existing FastAPI backend. Start locally, use the owner's supplied pen.dev/HTML design, and review each completed milestone together before starting the next. This frontend roadmap supplements the repository's root `ROADMAP.md`.
 
 ## Current position
 
@@ -10,7 +10,10 @@ Build on the `frontend` branch against the existing FastAPI backend. Start local
 - [x] Bring local and remote `frontend` up to backend baseline `d271c83`.
 - [x] Verify backend suite: 499 tests and 7 subtests passed; live test skipped.
 - [x] Draft frontend PRD, integration map, and this roadmap.
-- [ ] Review PRD and incorporate design handoff.
+- [x] Verify latest main/backend-finish ancestry and implementation; record separate risk-analysis work in [backend verification](backend-verification.md).
+- [x] Apply the approved initial visual/accessibility refinements to supplied pen.dev/HTML artifacts.
+- [ ] Complete structural design alignment: all-Batch/Batch navigation, headline metrics, supported filters, provenance and coverage states.
+- [ ] Review the aligned design and PRD together.
 - [ ] Implement frontend. No application code has been created yet.
 
 ## Working agreement
@@ -63,6 +66,8 @@ Backend connection: `GET/POST /batches`, `GET /batches/{batch_id}`. ML connectio
 Backend connection: `GET /batches/{id}/runs`, `POST /batches/{id}/runs`, `GET /runs/{id}`, scoped read envelopes. Exit: inspect two Runs without confusing their results, and retain an earlier successful result after a later failure.
 
 ## Milestone 4 — Overview connected to real findings
+
+Include the all-Batch overview and dedicated Batch dashboard; use the four confirmed headline definitions in the PRD, with actual coverage and Run selections.
 
 - [ ] Render backend headline metrics and count definitions.
 - [ ] Add AI/risk distributions, department/category breakdowns, and unresolved-stage indicators.
@@ -138,3 +143,7 @@ Exit: separately approved hosting scope and verified deployment. No deployment i
 - [ ] Offline fixtures and live service checks clearly distinguished.
 - [ ] PRD/roadmap updated for real decisions and remaining dependencies.
 - [ ] Milestone reviewed together before the next begins.
+
+## Integration dependency: risk version
+
+Main/backend-finish run synthetic-demo-risk-v1. The v2.1 implementation on risk-analysis is not integrated. Before connecting risk UI, confirm the integrated runtime/API enums and preserve Run-specific versions. This is an existing project integration requirement, not a new scoring proposal.
