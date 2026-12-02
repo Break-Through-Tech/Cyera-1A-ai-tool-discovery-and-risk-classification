@@ -30,8 +30,10 @@ class Pipeline:
     """The ordered analysis phases and the versions an Analysis Run records for them.
 
     ``save`` writes a succeeded Run's results in the same transaction that marks it succeeded.
+    ``after_success`` runs after commit. Failure in this optional hook leaves the Run succeeded.
     """
 
     phases: tuple[Phase, ...] = ()
     versions: Mapping[str, str] = field(default_factory=dict)
     save: Callable[[Connection, RunContext], None] | None = None
+    after_success: Callable[[str], object] | None = None

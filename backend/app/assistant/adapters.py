@@ -3,9 +3,8 @@
 Each handler maps the backend-pinned ``PinnedScope`` onto ``app.scope`` with explicit
 ``run_ids``, re-verifies the Runs, and calls the deterministic query code in-process,
 never the HTTP API. Results are bounded JSON with typed evidence; previews say so and
-totals always describe the complete matching population. ``retrieve_context`` is not
-connected, so the registry reports it unavailable. ``build_tool_registry`` is the one
-construction point.
+totals describe the complete matching population. The semantic handler delegates
+to the scoped application retrieval service.
 """
 
 import asyncio
@@ -47,6 +46,7 @@ from app.assistant.tools import (
     DescribeDatasetArgs,
     GetEvidenceArgs,
     GetRiskAssessmentsArgs,
+    RetrieveContextArgs,
     SummarizeUsageArgs,
     ToolArguments,
     ToolHandler,
@@ -56,6 +56,7 @@ from app.config import Settings
 from app.errors import AppError
 from app.evidence import (
     AnalysisRunReference,
+    ApplicationRetrievalReference,
     EvidenceError,
     EvidenceSources,
     PassageReference,
@@ -66,7 +67,7 @@ from app.evidence import (
     to_record_evidence,
 )
 from app.overview import DEFINITIONS as OVERVIEW_DEFINITIONS
-from app.pipeline.identity import load_tool_metadata
+from app.retrieval.service import ApplicationRetrieval, RetrievalQueryError
 from app.scope import (
     CATEGORIES,
     CATEGORY_OUTCOMES,
@@ -89,6 +90,7 @@ _RECORD_TYPES = (
     "website_capture",
     "tool_metadata",
     "category_neighbor",
+    "application_retrieval",
 )
 _LISTINGS = {
     "event_count": "GET /events",
@@ -161,26 +163,119 @@ class _Read:
 
 
 class QueryTools:
-    """Handlers for every tool except ``retrieve_context``; each call is one read."""
+    """Bounded handlers over pinned Analysis Run evidence."""
 
     def __init__(
         self,
         engine: Engine,
         sources: EvidenceSources,
         max_result_bytes: int,
+        retrieval: ApplicationRetrieval | None = None,
     ):
         self.engine = engine
         self.sources = sources
         self.max_result_bytes = max_result_bytes
+        self.retrieval = retrieval
 
     def handlers(self) -> dict[str, ToolHandler]:
-        return {
+        handlers = {
             "describe_dataset": self._handler(self.describe_dataset),
             "summarize_usage": self._handler(self.summarize_usage),
             "compare_usage": self._handler(self.compare_usage),
             "get_risk_assessments": self._handler(self.get_risk_assessments),
             "get_evidence": self._handler(self.get_evidence),
         }
+
+        if self.retrieval is not None:
+            handlers["retrieve_context"] = self._retrieval_handler(self.retrieval)
+        return handlers
+
+    def _retrieval_handler(self, retrieval: ApplicationRetrieval) -> ToolHandler:
+        async def handle(scope: PinnedScope, arguments: ToolArguments) -> ToolOutcome:
+            if not retrieval.search_slot.acquire(blocking=False):
+                return ToolLimitation(reason="unavailable", message="Application retrieval is busy; retry.")
+
+            def execute() -> ToolOutcome:
+                try:
+                    return self._execute(self.retrieve_context, scope, arguments)
+                except Exception:
+                    return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+                finally:
+                    retrieval.search_slot.release()
+
+            try:
+                future = asyncio.get_running_loop().run_in_executor(None, execute)
+            except BaseException:
+                retrieval.search_slot.release()
+                raise
+            # Hold admission until the worker exits, even if LangGraph stops waiting.
+            return await asyncio.shield(future)
+
+        return handle
+
+    def retrieve_context(
+        self, connection: Connection, read: _Read, arguments: RetrieveContextArgs,
+    ) -> ToolOutcome:
+        retrieval = self.retrieval
+        states = retrieval.run_statuses(connection, read.scope.run_ids)
+        if any(state == "failed" for state in states.values()):
+            return ToolLimitation(
+                reason="unavailable", message="Application indexing failed for a pinned Run; retry indexing.",
+            )
+        if len(states) != len(read.scope.run_ids):
+            return ToolLimitation(
+                reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run.",
+            )
+        try:
+            result = retrieval.search(
+                read.pinned, arguments.query, limit=arguments.limit, similar_to=arguments.similar_to,
+            )
+        except RetrievalQueryError as error:
+            return ToolLimitation(
+                reason="clarification_required" if arguments.similar_to else "unsupported",
+                message=str(error),
+            )
+        except ValueError:
+            return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+
+        def build(count: int) -> ToolSuccess:
+            shown = result.hits[:count]
+            truncated = result.truncated or count < len(result.hits)
+            notes = [*read.warnings, *read.pinned.qualifications]
+            notes.append("Similarity measures retrieval relevance. Source evidence determines what can be claimed.")
+            if result.searchable_candidates < result.eligible_candidates:
+                notes.append("Some eligible applications had no searchable source for this request.")
+            if truncated:
+                notes.append("Only a preview of the ranked matches is shown.")
+            return ToolSuccess(
+                outcome="data" if result.hits else "no_matches",
+                summary="Relevant observed applications were found." if result.hits
+                        else "No observed application met the relevance cutoff.",
+                data={
+                    "eligible_candidates": result.eligible_candidates,
+                    "searchable_candidates": result.searchable_candidates,
+                    "hits": [
+                        {
+                            "run": hit.run.model_dump(mode="json"),
+                            "candidate_number": hit.candidate_number,
+                            "application_name": hit.application_name,
+                            "domain": hit.domain,
+                            "similarity": hit.similarity,
+                            "excerpt": hit.search_text,
+                            "source_kind": hit.source["kind"],
+                            "source_reference": hit.evidence[-1].evidence_id,
+                        }
+                        for hit in shown
+                    ],
+                },
+                evidence=tuple({
+                    evidence.evidence_id: evidence for hit in shown for evidence in hit.evidence
+                }.values()),
+                qualifications=tuple(dict.fromkeys(notes)),
+                truncated=truncated,
+            )
+
+        return self._fit(build, len(result.hits))
 
     def _handler(
         self, operation: Callable[[Connection, _Read, Any], ToolOutcome]
@@ -506,6 +601,12 @@ class QueryTools:
             references.setdefault(_reference_key(reference), reference)
         resolved, unresolved = [], []
         for key, reference in references.items():
+            if isinstance(reference, ApplicationRetrievalReference) and not contains(
+                connection, read.scope, read.ai_statuses, reference
+            ):
+                unresolved.append({"reference": key, "status": "outside_scope",
+                                   "code": "outside_pinned_scope"})
+                continue
             try:
                 item = resolve_evidence(connection, reference, self.sources)
             except EvidenceError as error:
@@ -525,7 +626,7 @@ class QueryTools:
                     {"reference": key, "status": status, "code": error.code}
                 )
                 continue
-            if not isinstance(reference, PassageReference) and not contains(
+            if not isinstance(reference, (PassageReference, ApplicationRetrievalReference)) and not contains(
                 connection, read.scope, read.ai_statuses, reference
             ):
                 unresolved.append(
@@ -714,19 +815,12 @@ def build_tool_registry(
     *,
     limits: ExecutionLimits | None = None,
     sources: EvidenceSources | None = None,
+    retrieval: ApplicationRetrieval | None = None,
 ) -> ToolRegistry:
-    """Every query-backed tool, sized to ``limits``; ``retrieve_context`` stays unavailable.
-
-    Pass the same ``limits`` to ``Assistant``. ``sources`` defaults to the Tool metadata
-    snapshot at ``settings.tool_metadata_path`` and no passage corpus.
-    """
+    """Build the bounded tools. Pass the same limits to the Assistant."""
     limits = limits or ExecutionLimits()
-    if sources is None:
-        path = settings.tool_metadata_path
-        sources = EvidenceSources(
-            tool_metadata=load_tool_metadata(path) if path.is_file() else None
-        )
-    tools = QueryTools(engine, sources, limits.max_tool_result_bytes)
+    retrieval = retrieval if retrieval is not None else ApplicationRetrieval.from_settings(engine, settings)
+    tools = QueryTools(engine, sources or EvidenceSources(), limits.max_tool_result_bytes, retrieval)
     return ToolRegistry(tools.handlers())
 
 

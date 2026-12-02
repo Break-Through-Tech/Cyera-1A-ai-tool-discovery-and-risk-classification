@@ -6,6 +6,7 @@ They say nothing about AI status.
 
 import csv
 import hashlib
+import io
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -69,6 +70,19 @@ class ToolMetadataSnapshot:
 
     rows: Sequence[Mapping[str, str]]
     version: str = "unversioned"
+    content: bytes | None = field(default=None, repr=False)
+
+    @property
+    def sha256(self) -> str | None:
+        return hashlib.sha256(self.content).hexdigest() if self.content is not None else None
+
+    @classmethod
+    def from_content(cls, content: bytes, version: str) -> "ToolMetadataSnapshot":
+        reader = csv.DictReader(io.StringIO(content.decode("utf-8"), newline=""))
+        required = {"metadata_id", "domain", "application_name", "functionality_text"}
+        if not required.issubset(reader.fieldnames or ()):
+            raise ValueError("Tool metadata must contain Dataset B source columns.")
+        return cls(tuple(reader), version, content)
 
     def match(self, domain: str, name: str) -> str | None:
         row = self.find(domain, name)
@@ -97,9 +111,10 @@ def load_registry(catalog_path: Path, exclusions_path: Path) -> KnownToolRegistr
 
 
 def load_tool_metadata(path: Path) -> ToolMetadataSnapshot:
-    with path.open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    return ToolMetadataSnapshot(rows, f"{display_path(path)};rows={len(rows)}")
+    snapshot = ToolMetadataSnapshot.from_content(path.read_bytes(), display_path(path))
+    return ToolMetadataSnapshot(
+        snapshot.rows, f"{snapshot.version};rows={len(snapshot.rows)}", snapshot.content
+    )
 
 
 @dataclass(frozen=True)

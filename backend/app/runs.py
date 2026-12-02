@@ -82,6 +82,12 @@ def analyze_batch(
             failure_summary="Analysis failed while saving its results.",
             failure_phase="save_results",
         )
+        return run_id
+    if pipeline.after_success is not None:
+        try:
+            pipeline.after_success(run_id)
+        except Exception:
+            logger.exception("Post-publication processing failed for Analysis Run %s", run_id)
     return run_id
 
 

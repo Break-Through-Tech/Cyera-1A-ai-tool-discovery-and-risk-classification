@@ -158,13 +158,13 @@ def records(result: ToolSuccess) -> list[RecordEvidence]:
 # --- Registry ----------------------------------------------------------------------------
 
 
-def test_every_query_tool_is_connected_and_retrieval_stays_unavailable(world, registry):
-    assert {d.name for d in registry.descriptions()} == set(TOOLS)
+def test_retrieval_is_registered_and_unindexed_scope_is_unavailable(world, registry):
+    assert {d.name for d in registry.descriptions()} == {*TOOLS, "retrieve_context"}
 
     result = invoke(registry, pinned(world), "retrieve_context", query="AI policy")
 
     assert result == ToolLimitation(
-        reason="unavailable", message="retrieve_context is not connected."
+        reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run."
     )
 
 

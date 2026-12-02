@@ -4,9 +4,8 @@
 
 Implemented in `backend/app/assistant/contracts.py`. These are internal integration
 contracts, not published HTTP endpoints. Phases 2 through 4 add persistence,
-LangGraph orchestration, and a Gemini adapter. The query adapters section below
-connects every tool except `retrieve_context`. There is no retrieval
-implementation yet.
+LangGraph orchestration, and a Gemini adapter. The backend connects the SQL
+tools and `retrieve_context` through the same registry.
 
 The agent consumes backend query operations and the team's RAG service. It does
 not own document ingestion, embeddings, indexing, retrieval, or risk calculations.
@@ -65,8 +64,8 @@ Three evidence types retain different authority:
 
 - `RecordEvidence`: Batch-qualified producing Run plus record type and ID. Record
   types are those `app.evidence` resolves: `activity_event`, `usage_context`,
-  `analysis_run`, `ai_evidence_sentence`, `website_capture`, `tool_metadata`, and
-  `category_neighbor`. `record_reference` in `app/evidence.py` documents each
+  `analysis_run`, `ai_evidence_sentence`, `website_capture`, `tool_metadata`,
+  `category_neighbor`, and `application_retrieval`. `record_reference` in `app/evidence.py` documents each
   `record_id` encoding.
 - `AggregateEvidence`: full scope, reproducible backend query specification,
   metric definitions, and a drilldown reference. The query is not executable SQL.
@@ -329,11 +328,23 @@ registry = build_tool_registry(engine, settings, limits=limits)  # -> ToolRegist
 assistant = Assistant(engine, model, registry, limits)
 ```
 
-Pass the same `limits` to both, so results fit `max_tool_result_bytes`. `sources`
-(optional) defaults to the Tool metadata snapshot at `settings.tool_metadata_path`
-and no passage corpus. `retrieve_context` is not registered and reports
-unavailable. Handlers run each read in a worker thread with its own connection.
-The workflow deadline then stops waiting, and a late read's result is discarded.
+Pass the same `limits` to both so results fit `max_tool_result_bytes`. App
+composition shares its retrieval service between automatic indexing and this
+registry. Handlers read in worker threads. The workflow stops waiting at its
+deadline, and retrieval retains its worker slot until the late read exits.
+
+`retrieve_context` accepts `query`, optional `limit`, and optional `similar_to`
+(an exact eligible application name or domain). The trusted scope supplies all
+filters, and employee-level filtering is unsupported. Pending or failed indexing
+makes a pinned request unavailable. A ready index can return no matches.
+`application_retrieval` references open an immutable excerpt via `get_evidence`;
+the handler verifies candidate and usage-purpose membership before opening it.
+
+A default Analysis Run commits its Dataset B bytes and SHA-256 before indexing
+starts. Snapshot-less historical Runs can be backfilled from retained captures,
+sentences, and activity purposes. Retry with
+`python -m app.retrieval --data-dir DATA_DIR index RUN_ID` and inspect readiness
+with `python -m app.retrieval --data-dir DATA_DIR status RUN_ID`.
 
 ### Scope and filters
 
@@ -411,3 +422,39 @@ adapters against stored fixture Runs and checks them against the listing endpoin
 They do not establish live model quality,
 retrieval quality, source existence, claim support, worker isolation, or end-to-end
 analyst behavior.
+
+### Semantic application retrieval
+
+Use semantic retrieval to discover observed application capabilities and similar
+applications across Category boundaries. The index uses retained Run metadata,
+website captures, AI evidence sentences, and supplied activity purposes.
+Activity text is eligible only when an event supplying that text satisfies the
+pinned filters. Application-level descriptions are tied to the candidate and
+Run. SQL remains authoritative for counts, timelines, and stored risk.
+
+The MVP stores normalized 384-dimensional vectors in SQLite and uses NumPy for
+exact cosine similarity search. There is no dedicated approximate-nearest-neighbor
+database engine. It uses the pinned BGE-small-en-v1.5 FastEmbed
+model. The fixture-derived thresholds of 0.65 for questions and 0.74 for
+application-seeded searches are provisional. Evaluation covers a small synthetic
+dataset. Live Gemini tool selection and application-targeted risk lookup remain
+unverified and unsupported, respectively. The current contract provides no
+employee-level filter.
+
+Synchronous indexing after commit adds upload latency. A failed or interrupted
+index can be retried without rerunning the analysis.
+
+From `backend/`:
+
+```sh
+uv sync --locked
+.venv/bin/python -m pytest -q
+RETRIEVAL_REAL_MODEL=1 .venv/bin/python -m pytest -qs \
+  tests/test_retrieval_integration.py -k 'scripted_agent or real_cpu_auto'
+
+# Use the data directory and Run ID of an existing successful local analysis.
+.venv/bin/python -m app.retrieval --data-dir "$APP_DATA_DIR" status "$RUN_ID"
+.venv/bin/python -m app.retrieval --data-dir "$APP_DATA_DIR" index "$RUN_ID"
+.venv/bin/python -m app.retrieval --data-dir "$APP_DATA_DIR" search "$RUN_ID" \
+  "Which applications can generate images?"
+```

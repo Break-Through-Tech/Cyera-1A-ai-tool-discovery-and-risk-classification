@@ -57,6 +57,7 @@ class GetEvidenceArgs(Contract):
 
 class RetrieveContextArgs(Contract):
     query: Annotated[Text, Field(max_length=2000)]
+    similar_to: Annotated[Text, Field(max_length=512)] | None = None
     limit: Annotated[int, Field(strict=True, ge=1, le=10)] = 5
 
 
@@ -85,7 +86,12 @@ _DESCRIPTIONS: dict[ToolName, str] = {
         "Inspect supporting references within the pinned scope: evidence IDs from earlier "
         "results, or '<record_type>:<run_id>:<record_id>'."
     ),
-    "retrieve_context": "Retrieve retained context with versioned passage references.",
+    "retrieve_context": (
+        "Search observed applications for functionality and supplied usage evidence, including "
+        "applications outside predefined categories. For similarity to an application, pass "
+        "its exact name or domain as similar_to. The backend applies the pinned scope. "
+        "Use structured tools for counts and risk. Similarity is only a relevance signal."
+    ),
 }
 
 
