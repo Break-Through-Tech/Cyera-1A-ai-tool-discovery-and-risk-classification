@@ -20,12 +20,14 @@ from app.batches import get_batch
 from app.db.tables import (
     activity_events,
     ai_determinations,
+    application_retrieval_records,
     category_classifications,
     usage_context_assessments,
     website_captures,
 )
 from app.errors import AppError
 from app.pipeline.identity import ToolMetadataSnapshot
+from app.pipeline.metadata import load_run_metadata
 from app.runs import Run, get_run
 
 MAX_TEXT_CHARS = 4000
@@ -39,6 +41,8 @@ Role = Literal[
     "model_output",  # a model-produced score or retrieval result
     "synthetic_policy",  # supplied synthetic Tool metadata and policy assumptions
     "vendor_claim",  # what a vendor's website or catalog listing says
+    "supplied_functionality",
+    "supplied_usage_context",
     "governance_guidance",  # a retrieved governance passage
 ]
 Number = Annotated[int, Field(strict=True, ge=1, le=999_999_999)]
@@ -87,6 +91,12 @@ class ToolMetadataReference(Contract):
     metadata_id: Name
 
 
+class ApplicationRetrievalReference(Contract):
+    kind: Literal["application_retrieval"] = "application_retrieval"
+    run: RunReference
+    record_id: Number
+
+
 class CategoryNeighborReference(Contract):
     """One Semantic Neighbor of a Tool Candidate's Category Classification, 1-based."""
 
@@ -121,6 +131,7 @@ RecordReference = (
     | WebsiteCaptureReference
     | ToolMetadataReference
     | CategoryNeighborReference
+    | ApplicationRetrievalReference
 )
 EvidenceReference = Annotated[
     RecordReference | PassageReference | AggregateReference, Field(discriminator="kind")
@@ -229,6 +240,8 @@ def record_reference(run: RunReference, record_type: str, record_id: str) -> Rec
     match record_type:
         case "activity_event":
             fields["event_id"] = record_id
+        case "application_retrieval":
+            fields["record_id"] = _number(record_id)
         case "usage_context":
             fields["context_number"] = _number(record_id)
         case "analysis_run":
@@ -272,6 +285,8 @@ def _record_id(reference: RecordReference) -> str:
             return reference.event_id
         case UsageContextReference():
             return str(reference.context_number)
+        case ApplicationRetrievalReference():
+            return str(reference.record_id)
         case AnalysisRunReference():
             return reference.run.run_id
         case WebsiteCaptureReference():
@@ -542,20 +557,12 @@ def _website_capture(
 
 
 def _tool_metadata(
-    connection: Connection, reference: ToolMetadataReference, run: Run, sources: EvidenceSources
+    connection: Connection, reference: ToolMetadataReference, run: Run, _: EvidenceSources
 ) -> ResolvedEvidence:
-    snapshot = sources.tool_metadata
-    if snapshot is None:
+    snapshot = load_run_metadata(connection, run.run_id)
+    if snapshot is None or snapshot.sha256 is None:
         raise EvidenceError(
-            501, "tool_metadata_unavailable", "No synthetic Tool metadata snapshot is loaded."
-        )
-    recorded = run.versions.get("tool_metadata_snapshot")
-    if recorded != snapshot.version:
-        raise EvidenceError(
-            404,
-            "source_version_unavailable",
-            "The Tool metadata snapshot version this Run recorded is not available.",
-            {"recorded_version": recorded, "available_version": snapshot.version},
+            404, "source_version_unavailable", "The Run has no retained Tool metadata snapshot.",
         )
     row = next((r for r in snapshot.rows if r["metadata_id"] == reference.metadata_id), None)
     if row is None:
@@ -580,7 +587,7 @@ def _tool_metadata(
                 "a compliance determination."
             ),
         ),
-        versions=_versions(run, "tool_metadata_snapshot"),
+        versions={**_versions(run, "tool_metadata_snapshot"), "metadata_sha256": snapshot.sha256},
         record={k: bounds.text(k, v) for k, v in row.items()},
     )
 
@@ -630,6 +637,49 @@ def _category_neighbor(
     )
 
 
+def _application_retrieval(
+    connection: Connection, reference: ApplicationRetrievalReference, run: Run, _: EvidenceSources,
+) -> ResolvedEvidence:
+    table = application_retrieval_records
+    row = _one(
+        connection,
+        select(table).where(table.c.run_id == run.run_id, table.c.record_id == reference.record_id),
+        "retrieval_record_not_found", "Retrieval record not found in this Analysis Run.",
+    )
+    provenance = row["source"]
+    kind = provenance["kind"]
+    roles = {
+        "supplied_description": "supplied_functionality",
+        "usage_purpose": "supplied_usage_context",
+        "website_capture": "vendor_claim",
+        "ai_evidence_sentence": "model_output",
+    }
+    if kind == "supplied_description" and not provenance.get("snapshot_sha256"):
+        raise EvidenceError(
+            404, "source_version_unavailable", "The supplied excerpt lacks a verified Run snapshot.",
+        )
+    return ResolvedEvidence(
+        reference=reference,
+        role=roles[kind],
+        source=SourceIdentity(
+            type=kind, id=str(provenance.get("record_id") or provenance.get("metadata_id")
+                             or reference.record_id),
+            batch_id=run.batch_id, run_id=run.run_id, version=row["source_hash"],
+            url=provenance.get("url") or None,
+        ),
+        dates=_run_dates(run, captured_at=provenance.get("captured_at")),
+        applicability=Applicability(
+            subject_type="tool_candidate", subject_id=str(row["candidate_number"]),
+            statement=(
+                "This excerpt records the input to semantic ranking. Its source determines "
+                "what it can support. Similarity does not establish functionality, AI status, or risk."
+            ),
+        ),
+        versions={"retrieval_index": row["index_version"]},
+        record={"excerpt": row["search_text"], "provenance": provenance},
+    )
+
+
 _RESOLVERS: Mapping[type, Callable[..., ResolvedEvidence]] = {
     ActivityEventReference: _activity_event,
     UsageContextReference: _usage_context,
@@ -637,6 +687,7 @@ _RESOLVERS: Mapping[type, Callable[..., ResolvedEvidence]] = {
     WebsiteCaptureReference: _website_capture,
     ToolMetadataReference: _tool_metadata,
     CategoryNeighborReference: _category_neighbor,
+    ApplicationRetrievalReference: _application_retrieval,
 }
 
 

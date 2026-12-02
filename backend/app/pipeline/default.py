@@ -15,7 +15,13 @@ from app.enrichment.destinations import Resolver, system_resolver
 from app.enrichment.fetch import HttpClient, fetch_homepages
 from app.enrichment.http import CurlHttpClient
 from app.pipeline import Phase, Pipeline, RunContext
-from app.pipeline.identity import load_registry, load_tool_metadata, resolve_identities
+from app.pipeline.identity import (
+    ToolMetadataSnapshot,
+    load_registry,
+    load_tool_metadata,
+    resolve_identities,
+)
+from app.pipeline.metadata import save_run_metadata
 from app.pipeline.risk import RISK_RULE_VERSION
 from app.pipeline.usage_contexts import RESOLVED_OUTCOMES, assess_usage_contexts
 from app.results import save_assessments, save_stage_results
@@ -36,7 +42,10 @@ def default_pipeline(
 ) -> Pipeline:
     """The application's analysis pipeline, with its versioned inputs loaded once at startup."""
     registry = load_registry(settings.catalog_path, settings.registry_exclusions_path)
-    metadata = load_tool_metadata(settings.tool_metadata_path)
+    metadata = (
+        load_tool_metadata(settings.tool_metadata_path) if settings.tool_metadata_path.is_file()
+        else ToolMetadataSnapshot((), "missing")
+    )
     index = load_neighbor_index(settings.neighbor_index_path)
     http = http or CurlHttpClient()
     resolve = resolve or system_resolver
@@ -103,6 +112,7 @@ def default_pipeline(
         )
 
     def save(connection: Connection, context: RunContext) -> None:
+        save_run_metadata(connection, context.run_id, metadata)
         save_stage_results(
             connection,
             context.run_id,

@@ -23,11 +23,12 @@ from sqlalchemy import (
     tuple_,
 )
 
-from app.db.tables import tool_candidates, usage_context_assessments
+from app.db.tables import application_retrieval_records, tool_candidates, usage_context_assessments
 from app.evidence import (
     ActivityEventReference,
     AiEvidenceSentenceReference,
     AnalysisRunReference,
+    ApplicationRetrievalReference,
     CategoryNeighborReference,
     RecordReference,
     ToolMetadataReference,
@@ -461,6 +462,23 @@ def contains(
             where.append(events.c.event_id == reference.event_id)
         case AiEvidenceSentenceReference() | CategoryNeighborReference():
             where.append(events.c.candidate_number == reference.candidate_number)
+        case ApplicationRetrievalReference():
+            indexed = application_retrieval_records
+            source = events.join(indexed, and_(
+                indexed.c.run_id == events.c.run_id,
+                indexed.c.candidate_number == events.c.candidate_number,
+            ))
+            where.extend((
+                indexed.c.record_id == reference.record_id,
+                (indexed.c.source["name_basis"].as_string() == "normalized")
+                | select(1).where(
+                    tool_candidates.c.run_id == events.c.run_id,
+                    tool_candidates.c.candidate_number == events.c.candidate_number,
+                    tool_candidates.c.application_names[0].as_string() == events.c.application_name,
+                ).exists(),
+                (indexed.c.slot == "description")
+                | (indexed.c.source["purpose"].as_string() == events.c.usage_purpose),
+            ))
         case WebsiteCaptureReference() | ToolMetadataReference():
             source = events.join(
                 tool_candidates,

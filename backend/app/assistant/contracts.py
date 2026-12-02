@@ -100,6 +100,7 @@ class RecordEvidence(Contract):
         "website_capture",
         "tool_metadata",
         "category_neighbor",
+        "application_retrieval",
     ]
     record_id: Text
 

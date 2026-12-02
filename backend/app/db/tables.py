@@ -8,9 +8,11 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Table,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -195,6 +197,58 @@ website_captures = Table(
     Column("headings", JSON, nullable=False),
     Column("main_text", String, nullable=False),
 )
+
+run_metadata_snapshots = Table(
+    "run_metadata_snapshots",
+    metadata,
+    Column("run_id", String, ForeignKey("analysis_runs.run_id"), primary_key=True),
+    Column("source_version", String, nullable=False),
+    Column("sha256", String(64)),
+    Column("content", LargeBinary),
+    CheckConstraint("(content IS NULL) = (sha256 IS NULL)"),
+)
+
+application_retrieval_status = Table(
+    "application_retrieval_status",
+    metadata,
+    Column("run_id", String, ForeignKey("analysis_runs.run_id"), primary_key=True),
+    Column("index_version", String, primary_key=True),
+    Column("status", String, nullable=False),
+    CheckConstraint("status IN ('ready', 'failed')"),
+)
+
+
+application_retrieval_records = Table(
+    "application_retrieval_records",
+    metadata,
+    Column("record_id", Integer, primary_key=True),
+    Column("run_id", String, nullable=False),
+    Column("candidate_number", Integer, nullable=False),
+    Column("slot", String, nullable=False),
+    Column("index_version", String, nullable=False),
+    Column("source_hash", String(64), nullable=False),
+    Column("search_text", Text, nullable=False),
+    Column("source", JSON, nullable=False),
+    Column("dimensions", Integer, nullable=False),
+    Column("embedding", LargeBinary, nullable=False),
+    Column("active", Boolean, nullable=False),
+    ForeignKeyConstraint(
+        ["run_id", "candidate_number"],
+        ["tool_candidates.run_id", "tool_candidates.candidate_number"],
+    ),
+    UniqueConstraint("run_id", "candidate_number", "slot", "index_version", "source_hash"),
+    CheckConstraint("dimensions > 0 AND length(embedding) = dimensions * 4"),
+)
+Index(
+    "uq_application_retrieval_active",
+    application_retrieval_records.c.run_id,
+    application_retrieval_records.c.candidate_number,
+    application_retrieval_records.c.slot,
+    application_retrieval_records.c.index_version,
+    unique=True,
+    sqlite_where=application_retrieval_records.c.active,
+)
+
 
 assistant_turns = Table(
     "assistant_turns",

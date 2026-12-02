@@ -239,10 +239,10 @@ def test_a_tool_metadata_snapshot_other_than_the_runs_is_not_served(analyzed):
     other = ToolMetadataSnapshot([], "other.csv;rows=0")
 
     with client.app.state.engine.connect() as connection:
-        with pytest.raises(EvidenceError) as error:
-            resolve_evidence(connection, reference, EvidenceSources(tool_metadata=other))
+        evidence = resolve_evidence(connection, reference, EvidenceSources(tool_metadata=other))
 
-    assert (error.value.status_code, error.value.code) == (404, "source_version_unavailable")
+    assert evidence.record["metadata_id"] == "meta_01"
+    assert evidence.source.version != other.version
 
 
 def test_a_category_neighbor_resolves_as_model_output(analyzed):
