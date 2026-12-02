@@ -1,3 +1,4 @@
+import Icon, { type IconName } from "@/components/ui/Icon";
 import BarList from "@/components/ui/BarList";
 import Definition from "@/components/ui/Definition";
 import { formatCount } from "@/lib/format/datetime";
@@ -26,7 +27,10 @@ export function Headline({
       value: h.known_ai_tools,
       label: "Known AI tools",
       unit: "catalog tools with AI activity",
-      href: toInventory({ aiDeterminations: ["ai"], identityOutcomes: ["known_tool"] }),
+      href: toInventory({
+        aiDeterminations: ["ai"],
+        identityOutcomes: ["known_tool"],
+      }),
       linkText: "See these tools",
     },
     {
@@ -57,24 +61,34 @@ export function Headline({
 
   return (
     <section aria-labelledby="headline-title">
-      <h2 id="headline-title" className="sr-only">Headline numbers</h2>
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.key} className="rounded-lg border border-line bg-surface px-5 py-4">
-            <dt className="text-xs text-muted">{s.label}</dt>
-            <dd className="mt-1">
-              <span className="text-3xl font-bold tabular-nums">{formatCount(s.value)}</span>{" "}
-              <span className="text-sm text-muted">{s.unit}</span>
-              {s.href && s.value > 0 && (
+      <h2 id="headline-title" className="sr-only">
+        Headline numbers
+      </h2>
+      <dl className="metric-grid">
+        {stats.map((s, i) => (
+          <div key={s.key} className="metric-card">
+            <dt className="metric-label">
+              {s.label}
+              <Icon
+                name={(["tools", "data", "search", "flag"] as IconName[])[i]}
+              />
+            </dt>
+            <dd>
+              <span className="metric-value">{formatCount(s.value)}</span>
+              {s.href && s.value > 0 ? (
                 <Link
                   href={s.href}
-                  className="mt-1 block text-sm text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  aria-label={s.linkText}
+                  className="metric-caption"
                 >
-                  {s.linkText} →
+                  <span>{s.unit}</span>
+                  <Icon name="arrow" />
                 </Link>
+              ) : (
+                <span className="metric-caption">{s.unit}</span>
               )}
-              <Definition text={defs[`headline.${s.key}`]} />
             </dd>
+            <Definition text={defs[`headline.${s.key}`]} />
           </div>
         ))}
       </dl>
@@ -95,7 +109,15 @@ const IDENTITY_LABELS: Record<string, string> = {
 };
 
 /** Events by AI determination, and AI events by how the tool was identified. */
-export function ActivityBreakdown({ data, defs, toInventory }: { data: Overview; defs: Defs; toInventory: ToInventory }) {
+export function ActivityBreakdown({
+  data,
+  defs,
+  toInventory,
+}: {
+  data: Overview;
+  defs: Defs;
+  toInventory: ToInventory;
+}) {
   const a = data.activity;
   const byAi = Object.entries(a.by_ai_determination).map(([k, v]) => ({
     key: k,
@@ -104,24 +126,39 @@ export function ActivityBreakdown({ data, defs, toInventory }: { data: Overview;
     barClass: k === "ai" ? "bg-accent" : "bg-faint",
     href: v > 0 ? toInventory({ aiDeterminations: [k] }) : undefined,
   }));
-  const byIdentity = Object.entries(a.ai_positive_by_identity).map(([k, v]) => ({
-    key: k,
-    label: IDENTITY_LABELS[k] ?? k.replaceAll("_", " "),
-    value: v,
-    href: v > 0 ? toInventory({ aiDeterminations: ["ai"], identityOutcomes: [k] }) : undefined,
-  }));
+  const byIdentity = Object.entries(a.ai_positive_by_identity).map(
+    ([k, v]) => ({
+      key: k,
+      label: IDENTITY_LABELS[k] ?? k.replaceAll("_", " "),
+      value: v,
+      href:
+        v > 0
+          ? toInventory({ aiDeterminations: ["ai"], identityOutcomes: [k] })
+          : undefined,
+    }),
+  );
   const aiTotal = a.by_ai_determination.ai ?? 0;
 
   return (
-    <section aria-labelledby="activity-title" className="rounded-lg border border-line bg-surface px-5 py-4">
-      <h2 id="activity-title" className="font-bold">Activity</h2>
+    <section
+      aria-labelledby="activity-title"
+      className="rounded-lg border border-line bg-surface px-5 py-4"
+    >
+      <h2 id="activity-title" className="font-bold">
+        Activity
+      </h2>
       <div className="mt-3 grid gap-6 md:grid-cols-2">
         <div>
           <h3 className="text-xs text-muted">
             {formatCount(a.events)} events by AI determination
           </h3>
           <div className="mt-2">
-            <BarList caption="Events by AI determination" items={byAi} total={a.events} unit="Events" />
+            <BarList
+              caption="Events by AI determination"
+              items={byAi}
+              total={a.events}
+              unit="Events"
+            />
           </div>
         </div>
         <div>
@@ -129,7 +166,12 @@ export function ActivityBreakdown({ data, defs, toInventory }: { data: Overview;
             {formatCount(aiTotal)} AI events by tool identity
           </h3>
           <div className="mt-2">
-            <BarList caption="AI events by tool identity" items={byIdentity} total={aiTotal} unit="Events" />
+            <BarList
+              caption="AI events by tool identity"
+              items={byIdentity}
+              total={aiTotal}
+              unit="Events"
+            />
           </div>
         </div>
       </div>

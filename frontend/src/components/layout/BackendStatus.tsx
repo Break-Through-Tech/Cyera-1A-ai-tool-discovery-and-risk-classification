@@ -10,11 +10,17 @@ export function BackendStatusLabel() {
   const state = health.isPending
     ? { text: "Checking backend…", dot: "bg-faint" }
     : health.isError
-      ? { text: "Backend unavailable", dot: "border border-muted bg-transparent" }
+      ? {
+          text: "Backend unavailable",
+          dot: "border border-muted bg-transparent",
+        }
       : { text: "Backend connected", dot: "bg-accent" };
 
   return (
-    <p role="status" className="flex shrink-0 items-center gap-2 text-xs text-muted">
+    <p
+      role="status"
+      className="flex shrink-0 items-center gap-2 text-xs text-muted"
+    >
       <span aria-hidden="true" className={`size-2 rounded-full ${state.dot}`} />
       {state.text}
     </p>
@@ -44,7 +50,7 @@ export default function BackendStatus() {
         type="button"
         onClick={() => void health.refetch()}
         disabled={health.isFetching}
-        className="rounded-md bg-accent-strong px-4 py-2 text-sm font-bold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="rounded-md bg-accent-strong text-white px-4 py-2 text-sm font-bold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {health.isFetching ? "Checking…" : "Try again"}
       </button>

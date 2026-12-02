@@ -81,7 +81,7 @@ This uses the synthetic fixture in the repo, so anyone gets the same results.
 - **Governance passages** cannot be opened yet: the backend has no passage collection and answers 501, which the evidence panel explains.
 - **The governance assistant** (Milestone 8) waits on backend contracts.
 - **Results depend on the live web.** Vendor homepages are fetched during analysis, so reanalyzing later can give different evidence.
-- **Charts are plain accessible tables with simple bars.** The visual restyle is planned separately.
+- **Charts use live backend counts.** The risk donut, department bars and time series include labels or accessible data tables. Counts retain the backend’s units and scope.
 - **Large lists** page 50 rows at a time. The dataset picker shows the newest 200 datasets.
 - **No login.** The app is for local use.
 
@@ -107,6 +107,12 @@ Browser  ->  /api/backend/<path>  (Next.js route handler, same origin)
 | `npm run gen:api` | Regenerate `src/lib/api/schema.d.ts` from the running backend's `/openapi.json` |
 
 Run `npm run gen:api` whenever the backend API changes, and commit the regenerated file.
+
+## UI implementation
+
+The interface follows the Cyera design package: Inter, a violet sidebar, white workspace, pink accents, and separate semantic risk colors. `AppShell` owns desktop collapse, modal mobile navigation, breadcrumbs and the contextual assistant panel. `PageHeader`, `Icon`, `EntityLabel`, `StatusBadge` and `TierChip` provide shared components. Overview charts and flagged findings use the existing query hooks; filters, run selection, upload validation and evidence resolution remain backend-connected.
+
+`/assistant` and the contextual assistant panel are explicitly unavailable previews. Their investigation links work; no generated answers or invented analysis results are shown. The upload action replaces the prototype-only global export action.
 
 ## Design tokens
 

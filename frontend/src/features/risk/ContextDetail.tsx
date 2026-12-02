@@ -45,7 +45,10 @@ export default function ContextDetail({
   const here = backTarget(pathname, searchParams);
 
   const back = (
-    <Link href={backHref} className={`text-sm text-accent underline-offset-4 hover:underline ${focusRing}`}>
+    <Link
+      href={backHref}
+      className={`text-sm text-accent underline-offset-4 hover:underline ${focusRing}`}
+    >
       ← {backLabel(backHref)}
     </Link>
   );
@@ -54,7 +57,9 @@ export default function ContextDetail({
     return (
       <div>
         {back}
-        <p role="status" className="mt-6 text-sm text-muted">Loading usage context…</p>
+        <p role="status" className="mt-6 text-sm text-muted">
+          Loading usage context…
+        </p>
       </div>
     );
   }
@@ -72,13 +77,17 @@ export default function ContextDetail({
   const scope = d.original_scope;
 
   return (
-    <div className="space-y-4">
+    <div className="detail-screen space-y-4">
       {back}
-      <header>
+      <header className="detail-header">
         <p className="text-sm text-muted">
           Usage context #{d.context_number}
           <EvidenceButton
-            reference={{ kind: "usage_context", run: { batch_id: d.batch_id, run_id: d.run_id }, context_number: d.context_number }}
+            reference={{
+              kind: "usage_context",
+              run: { batch_id: d.batch_id, run_id: d.run_id },
+              context_number: d.context_number,
+            }}
             label={`Usage context #${d.context_number}`}
             text="Stored record"
           />
@@ -87,28 +96,40 @@ export default function ContextDetail({
           {d.application.application_name} in {scope.department}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {humanize(scope.usage_purpose)} · {humanize(scope.data_sensitivity_tier)} data
+          {humanize(scope.usage_purpose)} ·{" "}
+          {humanize(scope.data_sensitivity_tier)} data
         </p>
         <RunLine runId={d.run_id} batchId={d.batch_id} />
       </header>
 
       <section aria-label="Assessment summary" className={panel}>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
-          <Fact label="Tier"><TierChip tier={a.tier} /></Fact>
-          <Fact label="Flagged for review">{d.investigation.flagged ? "⚑ Yes" : "No"}</Fact>
-          <Fact label="Policy status">{policyLabel(a.facts.policy_status)}</Fact>
+          <Fact label="Tier">
+            <TierChip tier={a.tier} />
+          </Fact>
+          <Fact label="Flagged for review">
+            {d.investigation.flagged ? "⚑ Yes" : "No"}
+          </Fact>
+          <Fact label="Policy status">
+            {policyLabel(a.facts.policy_status)}
+          </Fact>
           <Fact label="Events assessed">{formatCount(d.events.count)}</Fact>
         </dl>
         <p className="mt-3 text-xs text-muted">
-          This tier describes this one use of the tool, not the tool as a whole. It comes from synthetic demo rules, not a compliance decision. Lower does not mean safe.
+          This tier describes this one use of the tool, not the tool as a whole.
+          It comes from synthetic demo rules, not a compliance decision. Lower
+          does not mean safe.
         </p>
       </section>
 
       {/* What was assessed: the stored grouping, never the current page filters. */}
       <section aria-labelledby="scope-title" className={panel}>
-        <h2 id="scope-title" className="font-bold">What was assessed</h2>
+        <h2 id="scope-title" className="font-bold">
+          What was assessed
+        </h2>
         <p className="mt-1 text-xs text-muted">
-          The original grouping the rules looked at. Filters on other pages do not change it.
+          The original grouping the rules looked at. Filters on other pages do
+          not change it.
         </p>
         <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <Fact label="Application">
@@ -125,9 +146,12 @@ export default function ContextDetail({
           </Fact>
           <Fact label="Department">{scope.department}</Fact>
           <Fact label="Purpose">{humanize(scope.usage_purpose)}</Fact>
-          <Fact label="Data sensitivity">{humanize(scope.data_sensitivity_tier)}</Fact>
+          <Fact label="Data sensitivity">
+            {humanize(scope.data_sensitivity_tier)}
+          </Fact>
           <Fact label="Observed">
-            {formatDateTime(scope.first_observed_at)} to {formatDateTime(scope.last_observed_at)}
+            {formatDateTime(scope.first_observed_at)} to{" "}
+            {formatDateTime(scope.last_observed_at)}
           </Fact>
           <Fact label="Events">
             <Link
@@ -141,7 +165,9 @@ export default function ContextDetail({
       </section>
 
       <section aria-labelledby="why-title" className={panel}>
-        <h2 id="why-title" className="font-bold">Why this tier</h2>
+        <h2 id="why-title" className="font-bold">
+          Why this tier
+        </h2>
 
         <h3 className="mt-3 text-xs text-muted">Facts the rules used</h3>
         <table className="mt-1 w-full max-w-xl text-left text-sm">
@@ -151,10 +177,16 @@ export default function ContextDetail({
               const unknown = a.unknown_facts.includes(name);
               return (
                 <tr key={name} className="border-t border-line">
-                  <th scope="row" className="py-1.5 pr-3 font-normal">{factLabel(name)}</th>
+                  <th scope="row" className="py-1.5 pr-3 font-normal">
+                    {factLabel(name)}
+                  </th>
                   <td className={`py-1.5 ${unknown ? "text-muted" : ""}`}>
                     {humanize(value)}
-                    {unknown && <span className="ml-2 text-xs">(unknown, never treated as no)</span>}
+                    {unknown && (
+                      <span className="ml-2 text-xs">
+                        (unknown, never treated as no)
+                      </span>
+                    )}
                   </td>
                 </tr>
               );
@@ -165,7 +197,11 @@ export default function ContextDetail({
           <p className="mt-1 text-xs text-faint">
             From tool metadata row {a.metadata_id}.
             <EvidenceButton
-              reference={{ kind: "tool_metadata", run: { batch_id: d.batch_id, run_id: d.run_id }, metadata_id: a.metadata_id }}
+              reference={{
+                kind: "tool_metadata",
+                run: { batch_id: d.batch_id, run_id: d.run_id },
+                metadata_id: a.metadata_id,
+              }}
               label={`Tool metadata row ${a.metadata_id}`}
             />
           </p>
@@ -174,7 +210,9 @@ export default function ContextDetail({
         <h3 className="mt-4 text-xs text-muted">Reasons for the tier</h3>
         <ul className="mt-1 space-y-0.5">
           {a.reason_codes.map((r) => (
-            <li key={r}><Reason code={r} /></li>
+            <li key={r}>
+              <Reason code={r} />
+            </li>
           ))}
         </ul>
 
@@ -183,7 +221,9 @@ export default function ContextDetail({
             <h3 className="mt-4 text-xs text-muted">Missing facts</h3>
             <p className="mt-1 text-sm">
               {a.unknown_facts.map(factLabel).join(", ")}.{" "}
-              <span className="text-muted">Knowing these could change the tier.</span>
+              <span className="text-muted">
+                Knowing these could change the tier.
+              </span>
             </p>
           </>
         )}
@@ -192,7 +232,9 @@ export default function ContextDetail({
         {d.investigation.flagged ? (
           <ul className="mt-1 space-y-0.5">
             {d.investigation.reasons.map((r) => (
-              <li key={r}>⚑ <Reason code={r} /></li>
+              <li key={r}>
+                ⚑ <Reason code={r} />
+              </li>
             ))}
           </ul>
         ) : (
@@ -204,13 +246,26 @@ export default function ContextDetail({
         </p>
         {a.rule_version === KNOWN_RULES && (
           <details className="mt-2 text-xs text-muted">
-            <summary className={`cursor-pointer text-accent ${focusRing}`}>How this rule version sets tiers</summary>
+            <summary className={`cursor-pointer text-accent ${focusRing}`}>
+              How this rule version sets tiers
+            </summary>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed">
-              <li>High: the tool is unapproved and the vendor may train on customer data.</li>
-              <li>Lower: the tool is approved, the vendor does not train on customer data and admin controls are available.</li>
-              <li>Unresolved: every fact is unknown. It never defaults to Medium.</li>
+              <li>
+                High: the tool is unapproved and the vendor may train on
+                customer data.
+              </li>
+              <li>
+                Lower: the tool is approved, the vendor does not train on
+                customer data and admin controls are available.
+              </li>
+              <li>
+                Unresolved: every fact is unknown. It never defaults to Medium.
+              </li>
               <li>Medium: any other case with at least one known fact.</li>
-              <li>Unknown is never treated as no, and conditional training terms count as unknown.</li>
+              <li>
+                Unknown is never treated as no, and conditional training terms
+                count as unknown.
+              </li>
             </ul>
           </details>
         )}
@@ -219,7 +274,13 @@ export default function ContextDetail({
   );
 }
 
-function DetailError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+function DetailError({
+  error,
+  onRetry,
+}: {
+  error: Error;
+  onRetry: () => void;
+}) {
   let title = "This usage context couldn't load";
   let detail = error.message;
   let retry = true;
@@ -228,7 +289,8 @@ function DetailError({ error, onRetry }: { error: Error; onRetry: () => void }) 
       detail = "The analysis backend isn't reachable.";
     } else if (error.code === "context_not_found") {
       title = "Usage context not found in this run";
-      detail = "The link may be old, or this context isn't part of that analysis run.";
+      detail =
+        "The link may be old, or this context isn't part of that analysis run.";
       retry = false;
     } else if (error.code === "run_not_found") {
       title = "Analysis run not found";
@@ -243,7 +305,10 @@ function DetailError({ error, onRetry }: { error: Error; onRetry: () => void }) 
     }
   }
   return (
-    <div role="alert" className="mt-6 rounded-lg border border-line-strong bg-surface px-5 py-4">
+    <div
+      role="alert"
+      className="mt-6 rounded-lg border border-line-strong bg-surface px-5 py-4"
+    >
       <p className="font-bold">{title}</p>
       <p className="mt-1 text-sm text-muted">{detail}</p>
       {retry && (

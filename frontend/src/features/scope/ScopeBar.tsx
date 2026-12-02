@@ -34,7 +34,8 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
   const go = (next: Scope) => {
     const p = new URLSearchParams(scopeSearch(next));
     searchParams.forEach((value, key) => {
-      if (!(SCOPE_KEYS as readonly string[]).includes(key) && key !== "page") p.append(key, value);
+      if (!(SCOPE_KEYS as readonly string[]).includes(key) && key !== "page")
+        p.append(key, value);
     });
     const s = p.toString();
     router.push(`${pathname}${s ? `?${s}` : ""}`, { scroll: false });
@@ -42,13 +43,17 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
 
   // Which dataset each pinned run belongs to (known once its run has loaded).
   const pinBatch = new Map(
-    pins.flatMap((q, i) => (q.data ? [[scope.runIds[i], q.data.batch_id] as const] : [])),
+    pins.flatMap((q, i) =>
+      q.data ? [[scope.runIds[i], q.data.batch_id] as const] : [],
+    ),
   );
 
   function setBatches(batchIds: string[]) {
     // A run pinned to a dataset outside the selection is a backend 422, so drop it.
     const runIds = batchIds.length
-      ? scope.runIds.filter((r) => !pinBatch.has(r) || batchIds.includes(pinBatch.get(r)!))
+      ? scope.runIds.filter(
+          (r) => !pinBatch.has(r) || batchIds.includes(pinBatch.get(r)!),
+        )
       : scope.runIds;
     go({ ...scope, batchIds, runIds });
   }
@@ -60,7 +65,7 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
   return (
     <section
       aria-label="Findings scope"
-      className="rounded-lg border border-line bg-surface px-5 py-4 text-sm"
+      className="scope-bar rounded-lg border border-line bg-surface px-5 py-4 text-sm"
     >
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
         {/* Datasets */}
@@ -96,7 +101,9 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
                           onChange={() =>
                             setBatches(
                               checked
-                                ? scope.batchIds.filter((id) => id !== b.batch_id)
+                                ? scope.batchIds.filter(
+                                    (id) => id !== b.batch_id,
+                                  )
                                 : [...scope.batchIds, b.batch_id],
                             )
                           }
@@ -105,7 +112,9 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
                         <span>{b.original_filename}</span>
                         <span className="text-faint">
                           {formatCount(b.event_count)} events
-                          {b.latest_successful_run_id ? "" : " · no successful analysis"}
+                          {b.latest_successful_run_id
+                            ? ""
+                            : " · no successful analysis"}
                         </span>
                       </label>
                     </li>
@@ -114,7 +123,8 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
               </ul>
               {options.data.total > MAX_BATCH_OPTIONS && (
                 <p className="mt-2 text-xs text-faint">
-                  Showing the newest {MAX_BATCH_OPTIONS} of {formatCount(options.data.total)}.
+                  Showing the newest {MAX_BATCH_OPTIONS} of{" "}
+                  {formatCount(options.data.total)}.
                 </p>
               )}
               {scope.batchIds.length > 0 && (
@@ -142,7 +152,9 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
         {!isEmptyScope(scope) && (
           <button
             type="button"
-            onClick={() => go({ batchIds: [], runIds: [], start: null, end: null })}
+            onClick={() =>
+              go({ batchIds: [], runIds: [], start: null, end: null })
+            }
             className={`self-end rounded-md border border-line-strong px-3 py-1.5 hover:bg-surface-raised ${focusRing}`}
           >
             Reset
@@ -156,7 +168,9 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
         {scope.runIds.length === 0 ? (
           <p className="mt-1">
             Latest successful run of each dataset.{" "}
-            <span className="text-faint">To use an earlier run, open it from a dataset&apos;s history.</span>
+            <span className="text-faint">
+              To use an earlier run, open it from a dataset&apos;s history.
+            </span>
           </p>
         ) : (
           <ul className="mt-1 flex flex-wrap gap-2">
@@ -176,7 +190,12 @@ export default function ScopeBar({ scope }: { scope: Scope }) {
                   <button
                     type="button"
                     aria-label={`Unpin ${label}`}
-                    onClick={() => go({ ...scope, runIds: scope.runIds.filter((r) => r !== runId) })}
+                    onClick={() =>
+                      go({
+                        ...scope,
+                        runIds: scope.runIds.filter((r) => r !== runId),
+                      })
+                    }
                     className={`text-muted hover:text-ink ${focusRing}`}
                   >
                     ✕
@@ -210,13 +229,18 @@ function DateRange({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!invalid) onApply(from ? dayToStart(from) : null, to ? dayToEnd(to) : null);
+        if (!invalid)
+          onApply(from ? dayToStart(from) : null, to ? dayToEnd(to) : null);
       }}
     >
       <fieldset>
-        <legend className="text-xs text-muted">Event dates (UTC, inclusive)</legend>
+        <legend className="text-xs text-muted">
+          Event dates (UTC, inclusive)
+        </legend>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <label htmlFor={`${id}-from`} className="sr-only">From</label>
+          <label htmlFor={`${id}-from`} className="sr-only">
+            From
+          </label>
           <input
             id={`${id}-from`}
             type="date"
@@ -226,7 +250,9 @@ function DateRange({
             className={`rounded-md border border-line-strong bg-canvas px-2 py-1 scheme-dark focus:outline-2 focus:outline-offset-2 focus:outline-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}
           />
           <span className="text-muted">to</span>
-          <label htmlFor={`${id}-to`} className="sr-only">To</label>
+          <label htmlFor={`${id}-to`} className="sr-only">
+            To
+          </label>
           <input
             id={`${id}-to`}
             type="date"
