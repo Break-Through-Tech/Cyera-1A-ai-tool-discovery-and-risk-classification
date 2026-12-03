@@ -890,6 +890,8 @@ export interface components {
              * @default false
              */
             briefing: boolean;
+            /** Thread Id */
+            thread_id?: string | null;
         };
         /** DepartmentOut */
         DepartmentOut: {
@@ -1722,6 +1724,8 @@ export interface components {
         TurnDetailOut: {
             /** Turn Id */
             turn_id: string;
+            /** Thread Id */
+            thread_id: string | null;
             /** Question */
             question: string;
             scope: components["schemas"]["PinnedScope"];
@@ -1792,6 +1796,8 @@ export interface components {
         TurnSummaryOut: {
             /** Turn Id */
             turn_id: string;
+            /** Thread Id */
+            thread_id: string | null;
             /** Question */
             question: string;
             scope: components["schemas"]["PinnedScope"];
@@ -2434,6 +2440,7 @@ export interface operations {
     read_turns_assistant_turns_get: {
         parameters: {
             query?: {
+                thread_id?: string | null;
                 limit?: number;
                 offset?: number;
             };

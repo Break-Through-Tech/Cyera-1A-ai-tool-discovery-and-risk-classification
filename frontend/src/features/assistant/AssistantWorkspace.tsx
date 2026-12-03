@@ -14,6 +14,7 @@ import {
   toEvidenceReference,
   useAskAssistant,
   useAssistantStatus,
+  useAssistantThread,
   useAssistantTurn,
   useAssistantTurns,
   type AssistantEvidence,
@@ -21,6 +22,7 @@ import {
   type GroundedAnswer,
   type LimitedResponse,
   type TurnDetail,
+  type TurnSummary,
 } from "./api";
 
 const STARTER_PROMPTS: {
@@ -77,6 +79,7 @@ export default function AssistantWorkspace({
   const ask = useAskAssistant();
 
   const [draft, setDraft] = useState("");
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [selectedTurnId, setSelectedTurnId] = useState<string | null>(null);
   const [latestTurn, setLatestTurn] = useState<TurnDetail | null>(null);
 
@@ -90,6 +93,10 @@ export default function AssistantWorkspace({
     selectedTurnId && selectedTurnId !== latestTurn?.turn_id
       ? loadedTurn.data ?? null
       : latestTurn;
+  const threadQuery = useAssistantThread(activeThreadId);
+  const priorThreadTurns: TurnSummary[] = (threadQuery.data?.items ?? []).filter(
+    (t) => t.turn_id !== activeTurn?.turn_id,
+  );
 
   const isAvailable = status.data?.available === true;
   const canBrief =
@@ -100,11 +107,12 @@ export default function AssistantWorkspace({
     const trimmed = question.trim();
     if (!trimmed || ask.isPending || !isAvailable) return;
     ask.mutate(
-      { question: trimmed, scope, briefing },
+      { question: trimmed, scope, briefing, threadId: activeThreadId },
       {
         onSuccess: (turn) => {
           setLatestTurn(turn);
           setSelectedTurnId(turn.turn_id);
+          if (turn.thread_id) setActiveThreadId(turn.thread_id);
           setDraft("");
         },
       },
@@ -187,12 +195,43 @@ export default function AssistantWorkspace({
         </div>
       )}
 
+      {priorThreadTurns.length > 0 && (
+        <div className="assistant-history" aria-label="Earlier in this thread">
+          <div className="assistant-history-header">
+            <h3>Earlier in this conversation</h3>
+            <span>
+              {priorThreadTurns.length}{" "}
+              {priorThreadTurns.length === 1 ? "turn" : "turns"}
+            </span>
+          </div>
+          <ul className="assistant-history-list">
+            {priorThreadTurns.map((item) => (
+              <li key={item.turn_id}>
+                <button
+                  type="button"
+                  className="assistant-history-item"
+                  onClick={() => setSelectedTurnId(item.turn_id)}
+                >
+                  <span className="assistant-history-q">{item.question}</span>
+                  <span className="assistant-history-meta">
+                    <span>{humanize(item.status)}</span>
+                    <span>·</span>
+                    <span>{formatDateTime(item.started_at)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {activeTurn && !ask.isPending && (
         <TurnResultCard
           turn={activeTurn}
           onClear={() => {
             setSelectedTurnId(null);
             setLatestTurn(null);
+            setActiveThreadId(null);
           }}
         />
       )}
@@ -214,7 +253,7 @@ export default function AssistantWorkspace({
         <label
           htmlFor={compact ? "assistant-draft-panel" : "assistant-draft-page"}
         >
-          Ask about your findings
+          {activeThreadId ? "Ask a follow-up question" : "Ask about your findings"}
         </label>
         <div className="composer-row">
           <input
@@ -222,9 +261,11 @@ export default function AssistantWorkspace({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={
-              isAvailable
-                ? "What should I investigate first?"
-                : "Assistant is not configured"
+              !isAvailable
+                ? "Assistant is not configured"
+                : activeThreadId
+                  ? "Ask a follow-up about these findings…"
+                  : "What should I investigate first?"
             }
             disabled={!isAvailable || ask.isPending}
           />
@@ -285,7 +326,10 @@ export default function AssistantWorkspace({
                   <button
                     type="button"
                     className={`assistant-history-item ${selected ? "is-active" : ""}`}
-                    onClick={() => setSelectedTurnId(item.turn_id)}
+                    onClick={() => {
+                      setSelectedTurnId(item.turn_id);
+                      setActiveThreadId(item.thread_id ?? null);
+                    }}
                   >
                     <span className="assistant-history-q">{item.question}</span>
                     <span className="assistant-history-meta">

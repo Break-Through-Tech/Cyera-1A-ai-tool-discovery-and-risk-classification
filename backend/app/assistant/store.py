@@ -36,6 +36,7 @@ _text_adapter = TypeAdapter(Text)
 
 class StoredTurn(Contract):
     turn_id: Text
+    thread_id: Text | None = None
     question: Text
     scope: PinnedScope
     model_id: Text
@@ -73,10 +74,12 @@ def start_turn(
     scope: PinnedScope,
     model_id: str,
     prompt_version: str,
+    thread_id: str | None = None,
 ) -> StoredTurn:
     turn_id = f"turn_{uuid4().hex}"
     values = {
         "turn_id": turn_id,
+        "thread_id": _text_adapter.validate_python(thread_id) if thread_id is not None else None,
         "question": _text_adapter.validate_python(question),
         "scope": scope.model_dump(mode="json"),
         "model_id": _text_adapter.validate_python(model_id),
@@ -107,29 +110,44 @@ def get_turn(engine: Engine, turn_id: str) -> StoredTurn:
 
 
 def list_turns(
-    engine: Engine, *, limit: int = 20, offset: int = 0
+    engine: Engine,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    thread_id: str | None = None,
 ) -> tuple[tuple[StoredTurn, ...], int]:
     if not 1 <= limit <= 100 or offset < 0:
         raise ValueError("Use a limit from 1 to 100 and a nonnegative offset")
     with engine.connect() as connection:
-        rows = (
-            connection.execute(
-                select(assistant_turns)
-                .order_by(
-                    assistant_turns.c.started_at.desc(),
-                    assistant_turns.c.turn_id.desc(),
-                )
-                .limit(limit)
-                .offset(offset)
+        stmt = select(assistant_turns)
+        count_stmt = select(func.count()).select_from(assistant_turns)
+        if thread_id is not None:
+            stmt = stmt.where(assistant_turns.c.thread_id == thread_id)
+            count_stmt = count_stmt.where(assistant_turns.c.thread_id == thread_id)
+            order = (
+                assistant_turns.c.started_at.asc(),
+                assistant_turns.c.turn_id.asc(),
             )
+        else:
+            order = (
+                assistant_turns.c.started_at.desc(),
+                assistant_turns.c.turn_id.desc(),
+            )
+        rows = (
+            connection.execute(stmt.order_by(*order).limit(limit).offset(offset))
             .mappings()
             .all()
         )
         turns = tuple(StoredTurn.model_validate(dict(row)) for row in rows)
-        total = connection.execute(
-            select(func.count()).select_from(assistant_turns)
-        ).scalar_one()
+        total = connection.execute(count_stmt).scalar_one()
         return turns, total
+
+
+def list_thread_turns(
+    engine: Engine, thread_id: str, *, limit: int = 20
+) -> tuple[StoredTurn, ...]:
+    turns, _ = list_turns(engine, limit=limit, offset=0, thread_id=thread_id)
+    return turns
 
 
 def append_step(engine: Engine, turn_id: str, step: ExecutionStep) -> None:

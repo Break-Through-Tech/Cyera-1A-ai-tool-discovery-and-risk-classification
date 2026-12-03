@@ -254,6 +254,7 @@ assistant_turns = Table(
     "assistant_turns",
     metadata,
     Column("turn_id", String, primary_key=True),
+    Column("thread_id", String),
     Column("question", String, nullable=False),
     Column("scope", JSON, nullable=False),
     Column("model_id", String, nullable=False),

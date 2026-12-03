@@ -18,6 +18,7 @@ export type LimitedResponse = Schemas["LimitedResponse"];
 export const assistantKeys = {
   status: ["assistant", "status"] as const,
   turns: ["assistant", "turns"] as const,
+  thread: (threadId: string) => ["assistant", "thread", threadId] as const,
   turn: (turnId: string) => ["assistant", "turns", turnId] as const,
 };
 
@@ -40,6 +41,19 @@ export function useAssistantTurns(limit = 15) {
   });
 }
 
+/** GET /assistant/turns?thread_id=...: chronological turns in one conversation thread. */
+export function useAssistantThread(threadId: string | null) {
+  return useQuery({
+    queryKey: assistantKeys.thread(threadId ?? ""),
+    queryFn: ({ signal }) =>
+      api.get<TurnPage>("/assistant/turns", {
+        query: { thread_id: threadId!, limit: 50, offset: 0 },
+        signal,
+      }),
+    enabled: threadId !== null,
+  });
+}
+
 /** GET /assistant/turns/{turn_id}: full turn with execution trace and evidence. */
 export function useAssistantTurn(turnId: string | null) {
   return useQuery({
@@ -54,16 +68,18 @@ export type AskInput = {
   question: string;
   scope: Scope;
   briefing?: boolean;
+  threadId?: string | null;
 };
 
 /** POST /assistant/turns: execute a bounded investigation turn for the active scope. */
 export function useAskAssistant() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ question, scope, briefing = false }: AskInput) => {
+    mutationFn: ({ question, scope, briefing = false, threadId = null }: AskInput) => {
       const body: CreateTurnBody = {
         question,
         briefing,
+        thread_id: threadId,
         scope: {
           batch_ids: scope.batchIds,
           run_ids: scope.runIds,
@@ -79,6 +95,11 @@ export function useAskAssistant() {
     },
     onSuccess: (turn) => {
       queryClient.setQueryData(assistantKeys.turn(turn.turn_id), turn);
+      if (turn.thread_id) {
+        void queryClient.invalidateQueries({
+          queryKey: assistantKeys.thread(turn.thread_id),
+        });
+      }
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: assistantKeys.turns });

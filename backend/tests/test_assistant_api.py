@@ -19,8 +19,10 @@ class ScriptedModel:
 
     def __init__(self, *decisions):
         self.decisions = iter(decisions)
+        self.contexts = []
 
     async def decide(self, context):
+        self.contexts.append(context)
         decision = next(self.decisions)
         if callable(decision):
             decision = decision(context)
@@ -170,3 +172,67 @@ def test_get_unknown_turn_returns_404(client: TestClient):
     res = client.get("/assistant/turns/turn_missing")
     assert res.status_code == 404
     assert res.json()["code"] == "turn_not_found"
+
+
+def test_multi_turn_thread_passes_prior_history_to_model(client: TestClient):
+    batch = upload(client).json()
+
+    def answer_from_describe(context):
+        sources = context.observations[-1].outcome.evidence
+        return AnswerDecision(
+            findings=(
+                Finding(
+                    facts=(
+                        FactualClaim(
+                            text="Three events were observed in the batch.",
+                            evidence_ids=(sources[0].evidence_id,),
+                        ),
+                    ),
+                    interpretation="Initial dataset summary.",
+                ),
+            )
+        )
+
+    model = attach_scripted_assistant(
+        client,
+        ToolCall(tool="describe_dataset", arguments={}),
+        answer_from_describe,
+        StopDecision(
+            reason="clarification_required",
+            message="Which department would you like to drill into?",
+        ),
+    )
+
+    first = client.post(
+        "/assistant/turns",
+        json={
+            "question": "Summarize the batch",
+            "scope": {"batch_ids": [batch["batch_id"]]},
+        },
+    )
+    assert first.status_code == 201
+    thread_id = first.json()["thread_id"]
+    assert thread_id and thread_id.startswith("thread_")
+    assert model.contexts[0].history == ()
+
+    second = client.post(
+        "/assistant/turns",
+        json={
+            "question": "Drill into that further",
+            "thread_id": thread_id,
+        },
+    )
+    assert second.status_code == 201
+    assert second.json()["thread_id"] == thread_id
+    # Follow-up model call receives prior turn summary in history.
+    assert len(model.contexts[-1].history) == 1
+    assert model.contexts[-1].history[0].question == "Summarize the batch"
+    assert "Three events were observed" in model.contexts[-1].history[0].summary
+
+    # Listing by thread_id returns both turns chronologically.
+    thread_turns = client.get(f"/assistant/turns?thread_id={thread_id}")
+    assert thread_turns.status_code == 200
+    assert [t["question"] for t in thread_turns.json()["items"]] == [
+        "Summarize the batch",
+        "Drill into that further",
+    ]

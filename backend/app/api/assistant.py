@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, Request, status
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -52,10 +53,12 @@ class CreateTurnRequest(BaseModel):
     question: QuestionText
     scope: TurnScopeIn = Field(default_factory=TurnScopeIn)
     briefing: bool = False
+    thread_id: Text | None = None
 
 
 class TurnSummaryOut(BaseModel):
     turn_id: str
+    thread_id: str | None
     question: str
     scope: PinnedScope
     model_id: str
@@ -70,6 +73,7 @@ class TurnSummaryOut(BaseModel):
     def of(cls, turn: store.StoredTurn) -> "TurnSummaryOut":
         return cls(
             turn_id=turn.turn_id,
+            thread_id=turn.thread_id,
             question=turn.question,
             scope=turn.scope,
             model_id=turn.model_id,
@@ -106,20 +110,30 @@ async def create_turn(request: Request, body: CreateTurnRequest) -> TurnDetailOu
             "The assistant is not configured. Set GEMINI_API_KEY and GEMINI_MODEL to enable it.",
         )
 
-    pinned = _pin_scope(request, body.scope, briefing=body.briefing)
+    thread_id = body.thread_id or f"thread_{uuid4().hex}"
+    requested_scope = _inherit_thread_scope(request, body.thread_id, body.scope)
+    pinned = _pin_scope(request, requested_scope, briefing=body.briefing)
     turn = await assistant.run_turn(
         question=body.question,
         scope=pinned,
         briefing=body.briefing,
+        thread_id=thread_id,
     )
     return _load_detail(request, turn)
 
 
 @router.get("/turns")
-def read_turns(request: Request, page: PageParams) -> Page[TurnSummaryOut]:
+def read_turns(
+    request: Request,
+    page: PageParams,
+    thread_id: NonEmpty | None = None,
+) -> Page[TurnSummaryOut]:
     limit = min(page.limit, 100)
     turns, total = store.list_turns(
-        request.app.state.engine, limit=limit, offset=page.offset
+        request.app.state.engine,
+        limit=limit,
+        offset=page.offset,
+        thread_id=thread_id,
     )
     return Page(
         items=[TurnSummaryOut.of(turn) for turn in turns],
@@ -136,6 +150,20 @@ def read_turn(request: Request, turn_id: str) -> TurnDetailOut:
     except LookupError:
         raise AppError(404, "turn_not_found", "Assistant turn not found.") from None
     return _load_detail(request, turn)
+
+
+def _inherit_thread_scope(
+    request: Request, thread_id: str | None, requested: TurnScopeIn
+) -> TurnScopeIn:
+    if not thread_id or requested.batch_ids or requested.run_ids:
+        return requested
+    prior = store.list_thread_turns(request.app.state.engine, thread_id, limit=20)
+    if not prior:
+        return requested
+    last = prior[-1]
+    return requested.model_copy(
+        update={"run_ids": [ref.run_id for ref in last.scope.runs]}
+    )
 
 
 def _load_detail(request: Request, turn: store.StoredTurn) -> TurnDetailOut:

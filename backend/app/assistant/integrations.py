@@ -43,6 +43,14 @@ class ToolDescription(Contract):
     arguments_schema: dict[str, JsonValue]
 
 
+class PriorTurn(Contract):
+    """Compact conversational context from an earlier turn in the same thread."""
+
+    turn_id: Text
+    question: Text
+    summary: Text
+
+
 class DecisionContext(Contract):
     instructions: Text
     question: Text
@@ -51,6 +59,7 @@ class DecisionContext(Contract):
     tools: tuple[ToolDescription, ...]
     remaining_tool_calls: int
     remaining_model_calls: int
+    history: tuple[PriorTurn, ...] = ()
 
 
 MetadataText = Annotated[Text, Field(max_length=256)]

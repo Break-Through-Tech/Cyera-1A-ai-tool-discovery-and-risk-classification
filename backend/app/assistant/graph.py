@@ -29,6 +29,7 @@ from app.assistant.integrations import (
     DecisionContext,
     ModelError,
     ModelMetadata,
+    PriorTurn,
     StopDecision,
     ToolCall,
 )
@@ -50,6 +51,7 @@ class WorkflowState(TypedDict):
     turn_id: str
     question: str
     scope: PinnedScope
+    history: tuple[PriorTurn, ...]
     briefing: bool
     deadline: float
     steps: tuple[ExecutionStep, ...]
@@ -58,6 +60,46 @@ class WorkflowState(TypedDict):
     pending: ToolCall | None
     response: AssistantResponse | None
     failure: ToolFailure | None
+
+
+_MAX_HISTORY_TURNS = 6
+_MAX_SUMMARY_CHARS = 600
+
+
+def _load_history(engine: Engine, thread_id: str) -> tuple[PriorTurn, ...]:
+    prior = [
+        turn
+        for turn in store.list_thread_turns(engine, thread_id, limit=20)
+        if turn.status == "succeeded" and turn.answer is not None
+    ]
+    recent = prior[-_MAX_HISTORY_TURNS:]
+    items: list[PriorTurn] = []
+    for turn in recent:
+        summary = _summarize_turn(turn.answer)
+        if summary:
+            items.append(
+                PriorTurn(
+                    turn_id=turn.turn_id,
+                    question=turn.question,
+                    summary=summary,
+                )
+            )
+    return tuple(items)
+
+
+def _summarize_turn(answer: AssistantResponse | None) -> str:
+    if isinstance(answer, GroundedAnswer):
+        parts: list[str] = []
+        for finding in answer.findings:
+            claims = " ".join(c.text for c in finding.facts)
+            parts.append(f"{claims} ({finding.interpretation})")
+        text = " | ".join(parts)
+    elif isinstance(answer, LimitedResponse):
+        text = f"[{answer.reason}] {answer.message}"
+    else:
+        return ""
+    text = " ".join(text.split()).strip()
+    return text[:_MAX_SUMMARY_CHARS]
 
 
 _BRIEFING_CALLS = (
@@ -101,22 +143,26 @@ class Assistant:
         question: str,
         scope: PinnedScope,
         briefing: bool = False,
+        thread_id: str | None = None,
     ) -> store.StoredTurn:
         if briefing and len(scope.runs) != 1:
             raise ValueError(
                 "A Batch briefing requires exactly one pinned Batch and Run"
             )
+        history = _load_history(self.engine, thread_id) if thread_id else ()
         turn = store.start_turn(
             self.engine,
             question=question,
             scope=scope,
             model_id=self.model.model_id,
             prompt_version=PROMPT_VERSION,
+            thread_id=thread_id,
         )
         state = WorkflowState(
             turn_id=turn.turn_id,
             question=turn.question,
             scope=turn.scope,
+            history=history,
             briefing=briefing,
             deadline=monotonic() + self.limits.max_turn_seconds,
             steps=(),
@@ -199,6 +245,7 @@ class Assistant:
             tools=self.tools.descriptions(),
             remaining_tool_calls=self.limits.max_tool_calls - state["tool_calls"],
             remaining_model_calls=self.limits.max_model_calls - sequence,
+            history=state["history"],
         )
         try:
             context_json = bounded_json(context, self.limits.max_context_bytes)
