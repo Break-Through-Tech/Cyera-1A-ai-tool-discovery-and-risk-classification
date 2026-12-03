@@ -169,6 +169,11 @@ export default function ContextDetail({
           <Fact label="Data sensitivity">
             {humanize(scope.data_sensitivity_tier)}
           </Fact>
+          {scope.interaction_class && (
+            <Fact label="Interaction class">
+              {humanize(scope.interaction_class)}
+            </Fact>
+          )}
           <Fact label="Observed">
             {formatDateTime(scope.first_observed_at)} to{" "}
             {formatDateTime(scope.last_observed_at)}
@@ -261,9 +266,93 @@ export default function ContextDetail({
           <p className="mt-1 text-sm text-muted">Not flagged.</p>
         )}
 
+        {a.concern_tags && a.concern_tags.length > 0 && (
+          <>
+            <h3 className="mt-4 text-xs text-muted">
+              Contextual concern areas
+            </h3>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {a.concern_tags.map((tag) => (
+                <span key={tag} className="assistant-citation">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+
+        {a.framework_refs && a.framework_refs.length > 0 && (
+          <>
+            <h3 className="mt-4 text-xs text-muted">Framework references</h3>
+            <p className="mt-0.5 text-xs text-faint">
+              References explain why a factor matters under OWASP / NIST
+              guidance; they do not prove a vendor fact.
+            </p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {a.framework_refs.map((raw, idx) => {
+                const ref = raw as {
+                  framework?: string;
+                  item?: string;
+                  label?: string;
+                };
+                return (
+                  <li
+                    key={`${ref.framework ?? ""}:${ref.item ?? ""}:${idx}`}
+                    className="rounded-md border border-line bg-canvas px-3 py-2"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-semibold text-ink">
+                        {ref.item ?? "Reference"}
+                        {ref.label ? ` — ${ref.label}` : ""}
+                      </span>
+                      {ref.framework && (
+                        <span className="text-xs text-muted">
+                          {ref.framework}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
         <p className="mt-4 text-xs text-faint">
           Rule version: {a.rule_version}
         </p>
+        {a.rule_version === "owasp-usage-risk-v2.1" && (
+          <details className="mt-2 text-xs text-muted">
+            <summary className={`cursor-pointer text-accent ${focusRing}`}>
+              How this rule version sets tiers
+            </summary>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed">
+              <li>
+                Governance level (governed, partial, adverse, ungoverned) is
+                derived from tool approval, customer-data training terms, and
+                admin controls.
+              </li>
+              <li>
+                Exposure level (E0–E3) comes from the supplied data sensitivity
+                (unknown is calculated as internal and disclosed).
+              </li>
+              <li>
+                A fixed 4×4 acceptable-use matrix maps Governance × Exposure to
+                Low, Medium, or High; tools with all facts unknown stay
+                Unresolved.
+              </li>
+              <li>
+                One-step escalations raise the tier when sensitive content is
+                submitted (X1) or system access is granted (X2) to a
+                non-governed tool.
+              </li>
+              <li>
+                Unknown is never treated as no, and conditional training terms
+                count as unknown.
+              </li>
+            </ul>
+          </details>
+        )}
         {a.rule_version === KNOWN_RULES && (
           <details className="mt-2 text-xs text-muted">
             <summary className={`cursor-pointer text-accent ${focusRing}`}>

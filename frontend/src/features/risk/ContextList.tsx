@@ -209,7 +209,14 @@ function Row({
         />
       </td>
       <td className={td}>{c.department}</td>
-      <td className={td}>{humanize(c.usage_purpose)}</td>
+      <td className={td}>
+        {humanize(c.usage_purpose)}
+        {c.interaction_class && (
+          <span className="block text-xs text-muted">
+            {humanize(c.interaction_class)}
+          </span>
+        )}
+      </td>
       <td className={td}>{humanize(c.data_sensitivity_tier)}</td>
       <td className={td}>{policyLabel(c.policy_status)}</td>
       <td className={td}>
