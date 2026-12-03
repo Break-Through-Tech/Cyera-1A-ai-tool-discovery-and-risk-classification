@@ -16,7 +16,7 @@
   --color-risk-medium-bg: #fcf3e5;
   --color-risk-low: #236b59;
   --color-risk-low-bg: #eaf5f1;
-  --font-sans: var(--font-inter), Inter, Arial, sans-serif;
+  --font-sans: "Haffer Uprights VF", var(--font-inter), Inter, Arial, sans-serif;
 }
 :root {
   --violet-950: #160923;
@@ -150,14 +150,15 @@
   margin-bottom: 32px;
 }
 .brand {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -2px;
-  color: white;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
-.brand span {
-  color: var(--pink-400);
+.brand-logo {
+  display: block;
+  width: 140px;
+  max-width: 100%;
+  height: auto;
 }
 .sidebar-toggle {
   border: 1px solid #ffffff30;

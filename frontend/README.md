@@ -117,3 +117,29 @@ The interface follows the Cyera design package: Inter, a violet sidebar, white w
 ## Design tokens
 
 Defined in [src/app/globals.css](src/app/globals.css) and used as Tailwind classes (`bg-canvas`, `text-muted`, `border-line`, and so on). Red, amber and green (`risk-*`) are only for risk tiers and approval status, never for general UI.
+
+## Brand typography
+
+The shared `--font-sans` token in `src/app/globals.css` selects Haffer Uprights VF
+for all interface text (navigation, headings, body text, tables, buttons, and
+forms). Inter remains the fallback; dataset hashes retain their monospace style.
+
+For local evaluation, the Haffer Collection variable trial supplies the upright,
+proportional design at its default non-weight axes. It is a newer collection
+trial, not the exact older commercial file named Haffer Uprights VF. Its weight
+axis supports 100–1000; normal CSS font weights select the corresponding weight.
+
+1. Obtain a trial from https://displaay.net/trials (typeface details:
+   https://displaay.net/typeface/haffer). The preview trial was downloaded from
+   https://befonts.com/haffer-font-family.html.
+2. Place `HafferCollectionVF-TRIAL.ttf` in `public/fonts/local/`.
+3. Set `CYERA_HAFFER_TRIAL=1` when building and running the local frontend.
+   Restart/rebuild after changing the flag.
+
+The trial files and their accompanying license are ignored by Git. Displaay
+limits trials to internal evaluation, with no distribution or public-facing use:
+https://displaay.net/help/licenses. Do not deploy the local trial directory.
+Teammates obtain their own trial. Without the flag, no trial font is requested
+and the UI uses Inter. For a shared/public deployment, obtain the appropriate
+licensed Haffer webfont and replace the trial loader at the root layout; all
+screens already use the shared typography token.

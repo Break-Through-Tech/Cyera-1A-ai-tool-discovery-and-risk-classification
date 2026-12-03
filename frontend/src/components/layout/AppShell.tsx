@@ -9,6 +9,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import Icon from "@/components/ui/Icon";
 import TopNav, { TopNavWithScope } from "./TopNav";
 import BackendStatus, { BackendStatusLabel } from "./BackendStatus";
@@ -49,7 +50,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const branding = (
     <>
       <Link href="/overview" className="brand" aria-label="Cyera overview">
-        cyera<span>.</span>
+        <Image
+          src="/cyera-logo.png"
+          alt="Cyera"
+          width={857}
+          height={210}
+          className="brand-logo"
+          unoptimized
+        />
       </Link>
     </>
   );
