@@ -28,6 +28,7 @@ class Settings:
     typesafe_api_key: str | None = field(default=None, repr=False)
     gemini_api_key: str | None = field(default=None, repr=False)
     gemini_model: str | None = None
+    gemini_thinking_level: str = "HIGH"
     gemini_timeout_seconds: float = 30
     gemini_max_output_tokens: int = 4096
     # False follows ADR 0002 (homepage text first); True judges supplied Dataset B text first.
@@ -41,6 +42,9 @@ class Settings:
             or _dotenv_value(REPO_DIR / ".env", "TYPESAFE_API_KEY"),
             gemini_api_key=_gemini_setting("GEMINI_API_KEY"),
             gemini_model=(_gemini_setting("GEMINI_MODEL") or "").strip() or None,
+            gemini_thinking_level=(
+                (_gemini_setting("GEMINI_THINKING_LEVEL") or "HIGH").strip().upper()
+            ),
             gemini_timeout_seconds=float(
                 _gemini_setting("GEMINI_TIMEOUT_SECONDS") or "30"
             ),

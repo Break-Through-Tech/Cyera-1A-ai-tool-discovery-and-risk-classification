@@ -2,7 +2,7 @@
 
 import json
 from enum import Enum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from google import genai
 from google.genai import errors, types
@@ -31,6 +31,7 @@ class GeminiConfig(Contract):
         float, Field(strict=True, gt=0, le=600, allow_inf_nan=False)
     ] = 30
     max_output_tokens: Annotated[int, Field(strict=True, ge=1, le=32768)] = 4096
+    thinking_level: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] = "HIGH"
 
     @field_validator("api_key")
     @classmethod
@@ -75,6 +76,7 @@ class GeminiModel:
 
     def __init__(self, config: GeminiConfig, *, client: genai.Client | None = None):
         self.model_id = config.model_id
+        self._thinking_level = types.ThinkingLevel(config.thinking_level)
         self.request_metadata = ModelMetadata(
             sdk_version=genai.__version__,
             adapter_version="gemini-native-functions-v1",
@@ -109,6 +111,7 @@ class GeminiModel:
                 model_id=settings.gemini_model,
                 timeout_seconds=settings.gemini_timeout_seconds,
                 max_output_tokens=settings.gemini_max_output_tokens,
+                thinking_level=settings.gemini_thinking_level,
             )
         )
 
@@ -158,6 +161,9 @@ class GeminiModel:
             candidate_count=1,
             temperature=0,
             max_output_tokens=self.request_metadata.max_output_tokens,
+            thinking_config=types.ThinkingConfig(
+                thinking_level=self._thinking_level
+            ),
         )
         payload = context.model_dump(mode="json", exclude={"instructions", "tools"})
         try:
