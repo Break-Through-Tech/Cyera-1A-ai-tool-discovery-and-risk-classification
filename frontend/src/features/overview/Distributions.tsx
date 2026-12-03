@@ -10,8 +10,9 @@ type Defs = Record<string, string>;
 const RISK: Record<string, { label: string; bar: string }> = {
   High: { label: "High", bar: "bg-risk-high" },
   Medium: { label: "Medium", bar: "bg-risk-medium" },
-  Lower: { label: "Lower", bar: "bg-risk-low" },
+  Low: { label: "Low", bar: "bg-risk-low" },
   unresolved: { label: "Unresolved", bar: "bg-faint" },
+  not_assessed: { label: "Not assessed", bar: "bg-faint" },
 };
 
 const POLICY: Record<string, { label: string; bar: string }> = {

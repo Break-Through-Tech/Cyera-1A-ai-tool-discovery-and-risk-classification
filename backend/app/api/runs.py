@@ -92,7 +92,7 @@ def read_assessments(
     request: Request,
     run_id: str,
     page: PageParams,
-    tier: Literal["High", "Medium", "Lower", "unresolved"] | None = None,
+    tier: Literal["High", "Medium", "Low", "unresolved", "not_assessed"] | None = None,
     flagged: bool | None = None,
 ) -> Page[AssessmentOut]:
     with request.app.state.engine.connect() as connection:

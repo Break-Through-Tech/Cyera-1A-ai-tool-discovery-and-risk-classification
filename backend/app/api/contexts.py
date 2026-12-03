@@ -29,6 +29,7 @@ class ContextOut(BaseModel):
     department: str
     usage_purpose: str
     data_sensitivity_tier: str
+    interaction_class: str | None = None
     event_count: int
     matching_events: int
     first_observed_at: str
@@ -37,6 +38,7 @@ class ContextOut(BaseModel):
     tier: str
     investigation_flag: bool
     flag_reasons: list[str]
+    explanation: str | None = None
     rule_version: str
 
 
@@ -87,6 +89,7 @@ class OriginalScopeOut(BaseModel):
     department: str
     usage_purpose: str
     data_sensitivity_tier: str
+    interaction_class: str | None = None
     first_observed_at: str
     last_observed_at: str
 
@@ -99,6 +102,16 @@ class AssessmentDetailOut(BaseModel):
     tier: str
     reason_codes: list[str]
     unknown_facts: list[str]
+    governance_level: str | None = None
+    exposure_level: str | None = None
+    base_tier: str | None = None
+    escalation: str | None = None
+    escalation_reason: str | None = None
+    tier_raised: bool | None = None
+    concern_tags: list[str] | None = None
+    fact_scope: str | None = None
+    framework_refs: list[dict] | None = None
+    explanation: str | None = None
     rule_version: str
 
 

@@ -90,13 +90,13 @@ def test_combined_filters_must_match_the_same_usage_context(data_dir):
     client = analyzed(data_dir)
 
     mismatched = contexts(client, departments="Finance", risk_tiers="Medium")
-    lower = contexts(client, departments="Engineering", risk_tiers="Lower")
+    lower = contexts(client, departments="Engineering", risk_tiers="Low")
     flagged = contexts(client, departments="Engineering", flagged="true")
 
     assert (mismatched["items"], mismatched["total"]) == ([], 0)
     assert sorted(i["application_name"] for i in lower["items"]) == ["ChatGPT", "Magic Inspector"]
     assert all(
-        (i["department"], i["tier"]) == ("Engineering", "Lower") for i in lower["items"]
+        (i["department"], i["tier"]) == ("Engineering", "Low") for i in lower["items"]
     )
     assert [i["application_name"] for i in flagged["items"]] == ["Cursor"]
 
@@ -174,11 +174,10 @@ def test_context_detail_returns_the_full_stored_assessment(data_dir):
             "first_observed_at",
             "last_observed_at",
         )
-    }
-    assert body["assessment"] == {
-        k: saved[k]
-        for k in ("metadata_id", "facts", "tier", "reason_codes", "unknown_facts", "rule_version")
-    }
+    } | {"interaction_class": body["original_scope"]["interaction_class"]}
+    for k in ("metadata_id", "facts", "tier", "reason_codes", "unknown_facts", "rule_version"):
+        assert body["assessment"][k] == saved[k]
+    assert body["assessment"]["explanation"]
     assert body["investigation"] == {"flagged": True, "reasons": saved["flag_reasons"]}
     assert body["events"]["count"] == saved["event_count"] == len(saved["event_ids"])
     assert "event_ids" not in body

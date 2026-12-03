@@ -4,8 +4,9 @@ import { Trend } from "./Trend";
 const tiers = [
   { key: "High", label: "High", color: "#dc6674" },
   { key: "Medium", label: "Medium", color: "#e6ad58" },
-  { key: "Lower", label: "Lower", color: "#55aaa2" },
+  { key: "Low", label: "Low", color: "#55aaa2" },
   { key: "unresolved", label: "Unresolved", color: "#9c9eaf" },
+  { key: "not_assessed", label: "Not assessed", color: "#cbd5e1" },
 ];
 export default function DashboardCharts({
   data,

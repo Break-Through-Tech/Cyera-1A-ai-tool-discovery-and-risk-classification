@@ -98,6 +98,7 @@ export default function ContextDetail({
         <p className="mt-1 text-sm text-muted">
           {humanize(scope.usage_purpose)} ·{" "}
           {humanize(scope.data_sensitivity_tier)} data
+          {scope.interaction_class && <> · {humanize(scope.interaction_class)}</>}
         </p>
         <RunLine runId={d.run_id} batchId={d.batch_id} />
       </header>
@@ -115,10 +116,29 @@ export default function ContextDetail({
           </Fact>
           <Fact label="Events assessed">{formatCount(d.events.count)}</Fact>
         </dl>
+        {a.explanation && (
+          <p className="mt-3 text-sm leading-relaxed text-ink">
+            {a.explanation}
+          </p>
+        )}
+        {(a.governance_level || a.exposure_level) && (
+          <p className="mt-2 text-xs text-muted">
+            {a.governance_level && (
+              <>Governance: <b>{humanize(a.governance_level)}</b></>
+            )}
+            {a.governance_level && a.exposure_level && " · "}
+            {a.exposure_level && (
+              <>Exposure: <b>{a.exposure_level}</b></>
+            )}
+            {a.base_tier && a.tier_raised && (
+              <> · Escalated from <b>{a.base_tier}</b></>
+            )}
+          </p>
+        )}
         <p className="mt-3 text-xs text-muted">
           This tier describes this one use of the tool, not the tool as a whole.
-          It comes from synthetic demo rules, not a compliance decision. Lower
-          does not mean safe.
+          It comes from synthetic demo rules ({a.rule_version}), not a compliance
+          decision. Low does not mean safe.
         </p>
       </section>
 

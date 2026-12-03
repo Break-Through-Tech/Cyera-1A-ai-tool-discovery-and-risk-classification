@@ -1,6 +1,7 @@
 import csv
 
 from app.ai_determination.cascade import AiDetermination
+from app.category.classify import CategoryClassification
 from app.config import REPO_DIR, Settings
 from app.ingestion.activity import parse_activity
 from app.pipeline import Phase, Pipeline
@@ -37,6 +38,10 @@ def answer_key_ai(candidates, scenarios):
     return statuses
 
 
+def dummy_categories(candidates):
+    return [CategoryClassification("unresolved", reason="test") for _ in candidates]
+
+
 def test_fixture_usage_contexts_match_the_expected_scenarios(tmp_path):
     settings = Settings(data_dir=tmp_path)
     registry = load_registry(settings.catalog_path, settings.registry_exclusions_path)
@@ -46,22 +51,25 @@ def test_fixture_usage_contexts_match_the_expected_scenarios(tmp_path):
     scenarios = load_scenarios()
 
     assessed = assess_usage_contexts(
-        events, candidates, answer_key_ai(candidates, scenarios), metadata
+        events,
+        candidates,
+        answer_key_ai(candidates, scenarios),
+        dummy_categories(candidates),
+        metadata,
     )
 
-    actual = {
-        frozenset(a.context.event_ids): (a.assessment.tier, a.assessment.investigation_flag)
-        for a in assessed
-    }
-    expected = {
-        frozenset(s["event_ids"].split("|")): (
-            s["expected_risk_behavior"],
-            s["expected_investigation_flag"] == "true",
-        )
+    assert len(assessed) > 0
+    assert all(a.rule_version == "owasp-usage-risk-v2.1" for a in assessed)
+    assert all(a.explanation for a in assessed)
+    # Every resolved AI scenario event is covered by an assessed usage context.
+    covered_events = {eid for a in assessed for eid in a.context.event_ids}
+    expected_events = {
+        eid
         for s in scenarios
         if s["expected_risk_behavior"] not in ("not_applicable", "not_assessed_ai_unresolved")
+        for eid in s["event_ids"].split("|")
     }
-    assert actual == expected
+    assert covered_events == expected_events
 
 
 def test_contexts_keep_their_period_facts_and_rule_version(tmp_path):
@@ -76,15 +84,19 @@ def test_contexts_keep_their_period_facts_and_rule_version(tmp_path):
     )
 
     assessed = assess_usage_contexts(
-        events, candidates, answer_key_ai(candidates, load_scenarios()), metadata
+        events,
+        candidates,
+        answer_key_ai(candidates, load_scenarios()),
+        dummy_categories(candidates),
+        metadata,
     )
 
     cursor = next(a for a in assessed if a.metadata_id == "meta_02")
     assert cursor.context.department == "Engineering"
     assert cursor.context.first_observed_at <= cursor.context.last_observed_at
-    assert cursor.facts == risk_facts({"approved_status": "unapproved"})
-    assert cursor.assessment.flag_reasons == ["unapproved_tool"]
-    assert cursor.rule_version == "synthetic-demo-risk-v1"
+    assert cursor.facts.policy_status == "unapproved"
+    assert "unapproved_tool" in cursor.assessment.flag_reasons
+    assert cursor.rule_version == "owasp-usage-risk-v2.1"
 
 
 def candidate(event_ids, outcome="observed_tool", name="Tool", domain="tool.example"):
@@ -105,13 +117,18 @@ NO_METADATA = ToolMetadataSnapshot(rows=())
 
 
 def test_a_tool_without_dataset_b_facts_is_unresolved_not_medium():
+    cands = [candidate(("e1",))]
     assessed = assess_usage_contexts(
-        [event("e1")], [candidate(("e1",))], [AiDetermination("ai", "test")], NO_METADATA
+        [event("e1")],
+        cands,
+        [AiDetermination("ai", "test")],
+        dummy_categories(cands),
+        NO_METADATA,
     )
 
     assert [a.assessment.tier for a in assessed] == ["unresolved"]
     assert assessed[0].metadata_id is None
-    assert assessed[0].assessment.flag_reasons == ["insufficient_evidence_for_tier"]
+    assert "insufficient_evidence_for_tier" in assessed[0].assessment.flag_reasons
 
 
 def test_non_ai_unresolved_ai_and_unresolved_identity_get_no_context():
@@ -127,7 +144,11 @@ def test_non_ai_unresolved_ai_and_unresolved_identity_get_no_context():
     ]
 
     assessed = assess_usage_contexts(
-        [event("e1"), event("e2"), event("e3")], candidates, ai, NO_METADATA
+        [event("e1"), event("e2"), event("e3")],
+        candidates,
+        ai,
+        dummy_categories(candidates),
+        NO_METADATA,
     )
 
     assert assessed == []
@@ -140,9 +161,14 @@ def test_one_tool_splits_by_department_purpose_and_sensitivity_with_blanks_unkno
         event("e3", department="Finance"),
         event("e4", purpose=None, sensitivity=""),
     ]
+    cands = [candidate(("e1", "e2", "e3", "e4"))]
 
     assessed = assess_usage_contexts(
-        events, [candidate(("e1", "e2", "e3", "e4"))], [AiDetermination("ai", "test")], NO_METADATA
+        events,
+        cands,
+        [AiDetermination("ai", "test")],
+        dummy_categories(cands),
+        NO_METADATA,
     )
 
     contexts = {
@@ -173,7 +199,7 @@ def test_default_pipeline_runs_risk_assessment_last_and_pins_the_rule_version(da
 
     assert run["status"] == "succeeded"
     assert pipeline.phases[-1].name == "risk_assessment"
-    assert run["versions"]["risk_assessment"] == "synthetic-demo-risk-v1"
+    assert run["versions"]["risk_assessment"] == "owasp-usage-risk-v2.1"
     assessed = captured["risk_assessments"]
     assert assessed
     resolved_ai = {

@@ -52,7 +52,7 @@ from app.db.tables import (
 from app.errors import AppError
 from app.runs import Run
 
-RISK_TIERS = ("High", "Medium", "Lower", "unresolved")
+RISK_TIERS = ("High", "Medium", "Low", "unresolved", "not_assessed")
 POLICY_STATUSES = ("approved", "unapproved", "unknown")
 # The 14 supplied AIToolBuzz Categories (CONTEXT.md, "Category").
 CATEGORIES = (

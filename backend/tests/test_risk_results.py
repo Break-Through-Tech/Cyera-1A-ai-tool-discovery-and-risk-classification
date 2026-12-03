@@ -37,8 +37,8 @@ def test_a_succeeded_run_returns_its_saved_usage_context_assessments(data_dir):
     )
     chatgpt = [item for item in page["items"] if item["application_name"] == "ChatGPT"]
     assert {(item["department"], item["tier"]) for item in chatgpt} == {
-        ("Engineering", "Lower"),
-        ("Finance", "Lower"),
+        ("Engineering", "Low"),
+        ("Finance", "Low"),
     }
     engineering = next(item for item in chatgpt if item["department"] == "Engineering")
     assert engineering["event_count"] == len(engineering["event_ids"]) == 62
@@ -49,7 +49,7 @@ def test_a_succeeded_run_returns_its_saved_usage_context_assessments(data_dir):
     }
     assert engineering["metadata_id"] == "meta_01"
     assert engineering["investigation_flag"] is False
-    assert engineering["rule_version"] == "synthetic-demo-risk-v1"
+    assert engineering["rule_version"] == "owasp-usage-risk-v2.1"
     assert engineering["domain"] == "chatgpt.com"
     assert engineering["first_observed_at"] <= engineering["last_observed_at"]
 
@@ -58,11 +58,11 @@ def test_results_filter_by_tier_and_flag(data_dir):
     client, run_id = analyzed(data_dir)
     everything = client.get(f"/runs/{run_id}/assessments").json()["items"]
 
-    lower = client.get(f"/runs/{run_id}/assessments", params={"tier": "Lower"}).json()
+    lower = client.get(f"/runs/{run_id}/assessments", params={"tier": "Low"}).json()
     flagged = client.get(f"/runs/{run_id}/assessments", params={"flagged": "true"}).json()
 
-    assert lower["total"] == sum(item["tier"] == "Lower" for item in everything) > 0
-    assert all(item["tier"] == "Lower" for item in lower["items"])
+    assert lower["total"] == sum(item["tier"] == "Low" for item in everything) > 0
+    assert all(item["tier"] == "Low" for item in lower["items"])
     assert flagged["total"] == sum(item["investigation_flag"] for item in everything) > 0
     assert all(item["investigation_flag"] for item in flagged["items"])
 

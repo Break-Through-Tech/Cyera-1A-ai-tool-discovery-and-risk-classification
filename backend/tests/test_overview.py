@@ -81,7 +81,7 @@ def test_overview_reports_the_fixture_run(data_dir):
     }
     assert body["risk_distribution"] == {
         tier: sum(c["tier"] == tier for c in contexts)
-        for tier in ("High", "Medium", "Lower", "unresolved")
+        for tier in ("High", "Medium", "Low", "unresolved", "not_assessed")
     }
     assert body["policy_status_distribution"] == {"approved": 7, "unapproved": 3, "unknown": 1}
     assert body["categories"] == [
@@ -127,7 +127,7 @@ def test_combined_context_filters_must_match_the_same_usage_context(data_dir):
 
     # Finance has activity and other departments have Medium contexts, but no Finance context is Medium.
     mismatched = overview(client, departments="Finance", risk_tiers="Medium")
-    engineering_lower = overview(client, departments="Engineering", risk_tiers="Lower")
+    engineering_lower = overview(client, departments="Engineering", risk_tiers="Low")
     engineering_flagged = overview(client, departments="Engineering", flagged="true")
 
     assert mismatched["headline"] == {
@@ -137,7 +137,7 @@ def test_combined_context_filters_must_match_the_same_usage_context(data_dir):
         "flagged_contexts": 0,
     }
     assert sum(mismatched["risk_distribution"].values()) == 0
-    assert engineering_lower["risk_distribution"]["Lower"] == 2  # ChatGPT and Magic Inspector
+    assert engineering_lower["risk_distribution"]["Low"] == 2  # ChatGPT and Magic Inspector
     assert engineering_lower["headline"]["ai_positive_events"] == 62 + 8
     assert engineering_flagged["headline"]["flagged_contexts"] == 1  # Cursor
     assert engineering_flagged["headline"]["ai_positive_events"] == 32

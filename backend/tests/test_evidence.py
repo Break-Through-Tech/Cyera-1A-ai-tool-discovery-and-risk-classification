@@ -89,9 +89,11 @@ def test_a_usage_context_resolves_to_its_assessment_with_bounded_event_ids(analy
     assert evidence["source"]["type"] == "usage_context_assessment"
     assert evidence["source"]["version"] == large["rule_version"]
     record = evidence["record"]
-    assert {k: record[k] for k in ("tier", "facts", "reason_codes", "unknown_facts")} == {
-        k: large[k] for k in ("tier", "facts", "reason_codes", "unknown_facts")
+    assert {k: record[k] for k in ("tier", "reason_codes", "unknown_facts")} == {
+        k: large[k] for k in ("tier", "reason_codes", "unknown_facts")
     }
+    for k, v in large["facts"].items():
+        assert record["facts"][k] == v
     assert record["event_ids"] == large["event_ids"][:MAX_ITEMS]
     assert record["event_count"] == large["event_count"]
     assert evidence["truncated"] is True

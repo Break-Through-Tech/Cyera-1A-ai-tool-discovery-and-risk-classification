@@ -71,7 +71,7 @@ def test_a_resolved_ai_tool_shows_its_determinations_contexts_and_tiers(data_dir
     assert contexts["count"] == len(contexts["references"]) == 2
     assert contexts["departments"] == ["Engineering", "Finance"]
     assert contexts["event_count"] == detail["activity"]["event_count"]
-    assert {ref["tier"] for ref in contexts["references"]} == {"Lower"}
+    assert {ref["tier"] for ref in contexts["references"]} == {"Low"}
     assessments = client.get(f"/runs/{run_id}/assessments").json()["items"]
     numbers = {ref["context_number"] for ref in contexts["references"]}
     assert {a["application_name"] for a in assessments if a["context_number"] in numbers} == {
@@ -83,10 +83,10 @@ def test_a_resolved_ai_tool_shows_its_determinations_contexts_and_tiers(data_dir
         "statuses": ["approved"],
     }
     assert detail["risk"]["outcome"] == "assessed"
-    assert detail["risk"]["highest_tier"] == "Lower"
-    assert detail["risk"]["tier_counts"] == {"Lower": 2}
+    assert detail["risk"]["highest_tier"] == "Low"
+    assert detail["risk"]["tier_counts"] == {"Low": 2}
     assert detail["risk"]["investigation_flag"] is False
-    assert detail["risk"]["rule_versions"] == ["synthetic-demo-risk-v1"]
+    assert detail["risk"]["rule_versions"] == ["owasp-usage-risk-v2.1"]
 
 
 def test_a_flagged_tool_explains_why(data_dir):
@@ -190,8 +190,9 @@ def test_candidates_resolved_to_one_tool_form_one_application(make_client):
     ]
     facts = RiskFacts(policy_status="unapproved", training_on_customer_data="yes")
     context = UsageContext(
-        tool, "X Desktop", "x.example", "Sales", "notes", "internal",
-        ("evt_000002", "evt_000003"), "2026-09-15T08:22:00Z", "2026-09-15T08:33:00Z",
+        tool, "X Desktop", "x.example", "Sales", "notes", "internal", "presence",
+        ("evt_000002", "evt_000003"), ("app_open",), 1,
+        "2026-09-15T08:22:00Z", "2026-09-15T08:33:00Z",
     )
 
     def save(connection, run):
@@ -246,8 +247,9 @@ def test_a_context_is_saved_with_its_tools_ai_category_whatever_the_sibling_orde
     ]
     facts = RiskFacts()
     context = UsageContext(
-        tool, "X", "x.example", "Sales", "notes", "internal",
-        ("evt_000001",), "2026-09-15T08:22:00Z", "2026-09-15T08:22:00Z",
+        tool, "X", "x.example", "Sales", "notes", "internal", "presence",
+        ("evt_000001",), ("app_open",), 1,
+        "2026-09-15T08:22:00Z", "2026-09-15T08:22:00Z",
     )
 
     def fill(run):

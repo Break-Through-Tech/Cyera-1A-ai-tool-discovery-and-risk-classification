@@ -571,6 +571,28 @@ export interface components {
             reason_codes: string[];
             /** Unknown Facts */
             unknown_facts: string[];
+            /** Governance Level */
+            governance_level?: string | null;
+            /** Exposure Level */
+            exposure_level?: string | null;
+            /** Base Tier */
+            base_tier?: string | null;
+            /** Escalation */
+            escalation?: string | null;
+            /** Escalation Reason */
+            escalation_reason?: string | null;
+            /** Tier Raised */
+            tier_raised?: boolean | null;
+            /** Concern Tags */
+            concern_tags?: string[] | null;
+            /** Fact Scope */
+            fact_scope?: string | null;
+            /** Framework Refs */
+            framework_refs?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Explanation */
+            explanation?: string | null;
             /** Rule Version */
             rule_version: string;
         };
@@ -800,6 +822,8 @@ export interface components {
             usage_purpose: string;
             /** Data Sensitivity Tier */
             data_sensitivity_tier: string;
+            /** Interaction Class */
+            interaction_class?: string | null;
             /** Event Count */
             event_count: number;
             /** Matching Events */
@@ -816,6 +840,8 @@ export interface components {
             investigation_flag: boolean;
             /** Flag Reasons */
             flag_reasons: string[];
+            /** Explanation */
+            explanation?: string | null;
             /** Rule Version */
             rule_version: string;
         };
@@ -1256,6 +1282,8 @@ export interface components {
             usage_purpose: string;
             /** Data Sensitivity Tier */
             data_sensitivity_tier: string;
+            /** Interaction Class */
+            interaction_class?: string | null;
             /** First Observed At */
             first_observed_at: string;
             /** Last Observed At */
@@ -1562,7 +1590,7 @@ export interface components {
              * Risk Tiers
              * @default []
              */
-            risk_tiers: ("High" | "Medium" | "Lower" | "unresolved")[];
+            risk_tiers: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
             /** Flagged */
             flagged?: boolean | null;
         };
@@ -1784,7 +1812,7 @@ export interface components {
              * Risk Tiers
              * @default []
              */
-            risk_tiers: ("High" | "Medium" | "Lower" | "unresolved")[];
+            risk_tiers: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
             /** Flagged */
             flagged?: boolean | null;
             /** Start */
@@ -2115,7 +2143,7 @@ export interface operations {
     read_assessments_runs__run_id__assessments_get: {
         parameters: {
             query?: {
-                tier?: ("High" | "Medium" | "Lower" | "unresolved") | null;
+                tier?: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed") | null;
                 flagged?: boolean | null;
                 limit?: number;
                 offset?: number;
@@ -2159,7 +2187,7 @@ export interface operations {
                 departments?: string[];
                 categories?: ("Ai And Machine Learning" | "Business And Finance" | "Communication And Support" | "Creative And Entertainment" | "Data And Analytics" | "Education And Learning" | "Industry Specific" | "Marketing And Sales" | "Media And Content Creation" | "Operations And Management" | "Personal And Lifestyle" | "Security And Privacy" | "Specialized Technologies" | "Technology And Development" | "unresolved" | "inapplicable")[];
                 policy_statuses?: ("approved" | "unapproved" | "unknown")[];
-                risk_tiers?: ("High" | "Medium" | "Lower" | "unresolved")[];
+                risk_tiers?: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
                 flagged?: boolean | null;
                 start?: string | null;
                 end?: string | null;
@@ -2233,7 +2261,7 @@ export interface operations {
                 departments?: string[];
                 categories?: ("Ai And Machine Learning" | "Business And Finance" | "Communication And Support" | "Creative And Entertainment" | "Data And Analytics" | "Education And Learning" | "Industry Specific" | "Marketing And Sales" | "Media And Content Creation" | "Operations And Management" | "Personal And Lifestyle" | "Security And Privacy" | "Specialized Technologies" | "Technology And Development" | "unresolved" | "inapplicable")[];
                 policy_statuses?: ("approved" | "unapproved" | "unknown")[];
-                risk_tiers?: ("High" | "Medium" | "Lower" | "unresolved")[];
+                risk_tiers?: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
                 flagged?: boolean | null;
                 start?: string | null;
                 end?: string | null;
@@ -2273,7 +2301,7 @@ export interface operations {
                 departments?: string[];
                 categories?: ("Ai And Machine Learning" | "Business And Finance" | "Communication And Support" | "Creative And Entertainment" | "Data And Analytics" | "Education And Learning" | "Industry Specific" | "Marketing And Sales" | "Media And Content Creation" | "Operations And Management" | "Personal And Lifestyle" | "Security And Privacy" | "Specialized Technologies" | "Technology And Development" | "unresolved" | "inapplicable")[];
                 policy_statuses?: ("approved" | "unapproved" | "unknown")[];
-                risk_tiers?: ("High" | "Medium" | "Lower" | "unresolved")[];
+                risk_tiers?: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
                 flagged?: boolean | null;
                 start?: string | null;
                 end?: string | null;
@@ -2351,7 +2379,7 @@ export interface operations {
                 departments?: string[];
                 categories?: ("Ai And Machine Learning" | "Business And Finance" | "Communication And Support" | "Creative And Entertainment" | "Data And Analytics" | "Education And Learning" | "Industry Specific" | "Marketing And Sales" | "Media And Content Creation" | "Operations And Management" | "Personal And Lifestyle" | "Security And Privacy" | "Specialized Technologies" | "Technology And Development" | "unresolved" | "inapplicable")[];
                 policy_statuses?: ("approved" | "unapproved" | "unknown")[];
-                risk_tiers?: ("High" | "Medium" | "Lower" | "unresolved")[];
+                risk_tiers?: ("High" | "Medium" | "Low" | "unresolved" | "not_assessed")[];
                 flagged?: boolean | null;
                 start?: string | null;
                 end?: string | null;

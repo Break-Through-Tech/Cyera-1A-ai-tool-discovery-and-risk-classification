@@ -379,7 +379,11 @@ def _usage_context(
         "Usage Context not found in this Analysis Run.",
     )
     bounds = _Bounds()
-    record = {k: v for k, v in row.items() if k != "run_id"}
+    record = {
+        k: v
+        for k, v in row.items()
+        if k not in ("run_id", "explanation_parts") and v is not None
+    }
     record["event_ids"] = bounds.items("event_ids", row["event_ids"])
     return bounds.result(
         reference=reference,

@@ -99,7 +99,9 @@ def default_pipeline(
                 select(
                     activity_events.c.event_id,
                     activity_events.c.occurred_at,
+                    activity_events.c.employee_id,
                     activity_events.c.department,
+                    activity_events.c.event_type,
                     activity_events.c.usage_purpose,
                     activity_events.c.data_sensitivity_tier,
                 ).where(activity_events.c.batch_id == context.batch_id)
@@ -108,6 +110,7 @@ def default_pipeline(
             events,
             context.results["identities"],
             context.results["ai_determinations"],
+            context.results["category_classifications"],
             metadata,
         )
 

@@ -181,23 +181,58 @@ def save_assessments(
     connection: Connection,
     run_id: str,
     assessed: Sequence[ContextAssessment],
-    categories: Mapping[str, str | None],
+    categories: Mapping[str, str | None] | None = None,
 ) -> None:
-    """Write one row per context; ``categories`` maps a Tool ID to its classified category."""
+    """Write one row per context; preserves v2.1 explanation, matrix, and escalation fields."""
     if not assessed:
         return
+    categories = categories or {}
     connection.execute(
         insert(usage_context_assessments),
         [
             {
                 "run_id": run_id,
                 "context_number": number,
-                **asdict(item.context),
+                "tool_id": item.context.tool_id,
+                "application_name": item.context.application_name,
+                "domain": item.context.domain,
+                "department": item.context.department,
+                "usage_purpose": item.context.usage_purpose,
+                "data_sensitivity_tier": item.context.data_sensitivity_tier,
+                "interaction_class": item.context.interaction_class,
+                "event_ids": list(item.context.event_ids),
+                "event_types": list(item.context.event_types),
+                "distinct_employee_count": item.context.distinct_employee_count,
                 "event_count": len(item.context.event_ids),
-                "category": categories.get(item.context.tool_id),
+                "first_observed_at": item.context.first_observed_at,
+                "last_observed_at": item.context.last_observed_at,
+                "category": (
+                    item.category
+                    if item.category is not None
+                    else categories.get(item.context.tool_id)
+                ),
+                "category_method": item.category_method,
                 "metadata_id": item.metadata_id,
                 "facts": asdict(item.facts),
-                **asdict(item.assessment),
+                "tier": item.assessment.tier,
+                "reason_codes": list(item.assessment.reason_codes),
+                "unknown_facts": list(item.assessment.unknown_facts),
+                "investigation_flag": item.assessment.investigation_flag,
+                "flag_reasons": list(item.assessment.flag_reasons),
+                "governance_level": item.assessment.governance_level,
+                "exposure_level": item.assessment.exposure_level,
+                "sensitivity_assumed": item.assessment.sensitivity_assumed,
+                "base_tier": item.assessment.base_tier,
+                "escalation": item.assessment.escalation,
+                "escalation_reason": item.assessment.escalation_reason,
+                "tier_raised": item.assessment.tier_raised,
+                "escalation_event_ids": list(item.assessment.escalation_event_ids),
+                "purpose_class": item.purpose_class,
+                "concern_tags": list(item.concern_tags),
+                "fact_scope": item.fact_scope,
+                "framework_refs": list(item.framework_refs),
+                "explanation": item.explanation,
+                "explanation_parts": dict(item.explanation_parts),
                 "rule_version": item.rule_version,
             }
             for number, item in enumerate(assessed, start=1)

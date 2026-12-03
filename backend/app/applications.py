@@ -22,7 +22,7 @@ from app.results import no_risk_tier_reasons
 from app.scope import Scope, context_conditions, scoped_events
 
 # Highest first; an unresolved tier ranks below every resolved one.
-TIER_ORDER = ("High", "Medium", "Lower", "unresolved")
+TIER_ORDER = ("High", "Medium", "Low", "unresolved", "not_assessed")
 _AI_PRECEDENCE = ("ai", "unresolved", "non_ai")
 
 INVENTORY_DEFINITIONS = {

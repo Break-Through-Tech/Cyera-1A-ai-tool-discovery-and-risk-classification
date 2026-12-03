@@ -223,7 +223,7 @@ SCOPES = {
     "all": {},
     "department": {"departments": ("Engineering",)},
     "category_outcome": {"categories": ("unresolved",)},
-    "department_and_tier": {"departments": ("Engineering",), "risk_tiers": ("Lower",)},
+    "department_and_tier": {"departments": ("Engineering",), "risk_tiers": ("Low",)},
     "flagged": {"flagged": True},
     "week": {
         "event_time": EventTimeRange(

@@ -39,12 +39,14 @@ _LIST_COLUMNS = (
     "department",
     "usage_purpose",
     "data_sensitivity_tier",
+    "interaction_class",
     "event_count",
     "first_observed_at",
     "last_observed_at",
     "tier",
     "investigation_flag",
     "flag_reasons",
+    "explanation",
     "rule_version",
 )
 

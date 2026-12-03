@@ -5,7 +5,7 @@
 import type { QueryValue } from "@/lib/api/client";
 import { SCOPE_KEYS, scopeSearch, type Scope } from "@/lib/scope";
 
-export const RISK_TIERS = ["High", "Medium", "Lower", "unresolved"] as const;
+export const RISK_TIERS = ["High", "Medium", "Low", "unresolved", "not_assessed"] as const;
 export const POLICY_STATUSES = ["approved", "unapproved", "unknown"] as const;
 
 export type RiskFilters = {
