@@ -235,6 +235,8 @@ def scenario_mismatches(
     # Contextual risk: one Usage Context holding exactly the scenario's events, or none.
     numbers = {e["context_number"] for e in events}
     risk = scenario["expected_risk_behavior"]
+    if risk == "Lower":
+        risk = "Low"
     if risk in RISK_TIERS:
         expect("Usage Contexts holding the scenario's events", len(numbers), 1)
         (number,) = numbers if len(numbers) == 1 else (None,)

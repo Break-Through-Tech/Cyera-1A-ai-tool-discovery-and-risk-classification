@@ -223,38 +223,55 @@ class QueryTools:
     ) -> ToolOutcome:
         retrieval = self.retrieval
         corpus = self.corpus
-        guidance_hits: tuple[PassageHit, ...] = ()
-        if corpus is not None and arguments.similar_to is None:
-            guidance_hits = corpus.search(arguments.query, limit=arguments.limit)
+        want_apps = arguments.source in ("applications", "all") or arguments.similar_to is not None
+        want_guidance = arguments.source in ("guidance", "all") and arguments.similar_to is None
 
         app_result = None
         app_note: str | None = None
-        if retrieval is not None:
-            states = retrieval.run_statuses(connection, read.scope.run_ids)
-            if any(state == "failed" for state in states.values()):
-                if not guidance_hits:
+        if want_apps:
+            if retrieval is None:
+                if not want_guidance:
                     return ToolLimitation(
-                        reason="unavailable", message="Application indexing failed for a pinned Run; retry indexing.",
+                        reason="unavailable", message="Application retrieval is not configured.",
                     )
-                app_note = "Application indexing failed for a pinned Run; only governance guidance passages were searched."
-            elif len(states) != len(read.scope.run_ids):
-                if not guidance_hits:
-                    return ToolLimitation(
-                        reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run.",
-                    )
-                app_note = "Application indexing is pending for a pinned Run; only governance guidance passages were searched."
+                app_note = "Application retrieval is not configured; only governance guidance passages were searched."
             else:
-                try:
-                    app_result = retrieval.search(
-                        read.pinned, arguments.query, limit=arguments.limit, similar_to=arguments.similar_to,
-                    )
-                except RetrievalQueryError as error:
+                states = retrieval.run_statuses(connection, read.scope.run_ids)
+                if any(state == "failed" for state in states.values()):
+                    if not want_guidance:
+                        return ToolLimitation(
+                            reason="unavailable", message="Application indexing failed for a pinned Run; retry indexing.",
+                        )
+                    app_note = "Application indexing failed for a pinned Run; only governance guidance passages were searched."
+                elif len(states) != len(read.scope.run_ids):
+                    if not want_guidance:
+                        return ToolLimitation(
+                            reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run.",
+                        )
+                    app_note = "Application indexing is pending for a pinned Run; only governance guidance passages were searched."
+                else:
+                    try:
+                        app_result = retrieval.search(
+                            read.pinned, arguments.query, limit=arguments.limit, similar_to=arguments.similar_to,
+                        )
+                    except RetrievalQueryError as error:
+                        return ToolLimitation(
+                            reason="clarification_required" if arguments.similar_to else "unsupported",
+                            message=str(error),
+                        )
+                    except ValueError:
+                        return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+
+        guidance_hits: tuple[PassageHit, ...] = ()
+        if want_guidance:
+            if corpus is None:
+                if not want_apps:
                     return ToolLimitation(
-                        reason="clarification_required" if arguments.similar_to else "unsupported",
-                        message=str(error),
+                        reason="unavailable",
+                        message="Governance guidance corpus is not configured.",
                     )
-                except ValueError:
-                    return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+            else:
+                guidance_hits = corpus.search(arguments.query, limit=arguments.limit)
 
         app_hits = app_result.hits if app_result is not None else ()
         total_items = len(app_hits) + len(guidance_hits)
