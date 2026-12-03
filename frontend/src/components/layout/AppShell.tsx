@@ -12,7 +12,7 @@ import Link from "next/link";
 import Icon from "@/components/ui/Icon";
 import TopNav, { TopNavWithScope } from "./TopNav";
 import BackendStatus, { BackendStatusLabel } from "./BackendStatus";
-import AssistantPreview from "@/features/assistant/AssistantPreview";
+import AssistantWorkspace from "@/features/assistant/AssistantWorkspace";
 const AssistantContext = createContext<() => void>(() => {});
 export const useOpenAssistant = () => useContext(AssistantContext);
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -192,7 +192,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </header>
         <div className="drawer-body">
-          <AssistantPreview compact />
+          <Suspense fallback={null}>
+            <AssistantWorkspace compact />
+          </Suspense>
           <Link
             className="ui-button"
             href="/assistant"

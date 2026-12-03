@@ -106,6 +106,32 @@ def get_turn(engine: Engine, turn_id: str) -> StoredTurn:
         return _turn(connection, turn_id)
 
 
+def list_turns(
+    engine: Engine, *, limit: int = 20, offset: int = 0
+) -> tuple[tuple[StoredTurn, ...], int]:
+    if not 1 <= limit <= 100 or offset < 0:
+        raise ValueError("Use a limit from 1 to 100 and a nonnegative offset")
+    with engine.connect() as connection:
+        rows = (
+            connection.execute(
+                select(assistant_turns)
+                .order_by(
+                    assistant_turns.c.started_at.desc(),
+                    assistant_turns.c.turn_id.desc(),
+                )
+                .limit(limit)
+                .offset(offset)
+            )
+            .mappings()
+            .all()
+        )
+        turns = tuple(StoredTurn.model_validate(dict(row)) for row in rows)
+        total = connection.execute(
+            select(func.count()).select_from(assistant_turns)
+        ).scalar_one()
+        return turns, total
+
+
 def append_step(engine: Engine, turn_id: str, step: ExecutionStep) -> None:
     """Append a completed receipt and its evidence atomically.
 
@@ -194,6 +220,28 @@ def get_evidence(engine: Engine, turn_id: str, evidence_id: str) -> StoredEviden
             raise LookupError("Evidence not found in this turn")
         return StoredEvidence(
             turn_id=turn_id, step_id=row["step_id"], source=row["source"]
+        )
+
+
+def list_evidence(
+    engine: Engine, turn_id: str
+) -> tuple[StoredEvidence, ...]:
+    with engine.connect() as connection:
+        _turn(connection, turn_id)
+        rows = (
+            connection.execute(
+                select(assistant_evidence)
+                .where(assistant_evidence.c.turn_id == turn_id)
+                .order_by(assistant_evidence.c.evidence_id)
+            )
+            .mappings()
+            .all()
+        )
+        return tuple(
+            StoredEvidence(
+                turn_id=turn_id, step_id=row["step_id"], source=row["source"]
+            )
+            for row in rows
         )
 
 

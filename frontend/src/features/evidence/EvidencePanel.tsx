@@ -181,6 +181,14 @@ const ROLES: Record<string, { label: string; note: string }> = {
     label: "Vendor claim",
     note: "What the vendor says about itself. Not verified.",
   },
+  supplied_functionality: {
+    label: "Supplied description",
+    note: "Functionality text supplied in the tool metadata snapshot.",
+  },
+  supplied_usage_context: {
+    label: "Supplied usage context",
+    note: "Usage purpose or context text supplied in uploaded activity events.",
+  },
   governance_guidance: {
     label: "Governance guidance",
     note: "A passage from governance guidance.",
@@ -434,6 +442,9 @@ const ERRORS: Record<string, { title: string; detail?: string }> = {
   },
   website_capture_not_found: {
     title: "No homepage capture for this domain in this run",
+  },
+  application_retrieval_not_found: {
+    title: "Retrieval record not found in this run",
   },
   invalid_request: {
     title: "This evidence reference isn't supported",

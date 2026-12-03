@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI
 
 from app.api import batches, runs
 from app.api import applications
+from app.api import assistant
 from app.api import overview
 from app.api import contexts, events
 from app.api import evidence
@@ -82,6 +83,7 @@ def create_app(
     app.include_router(contexts.router)
     app.include_router(events.router)
     app.include_router(evidence.router)
+    app.include_router(assistant.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

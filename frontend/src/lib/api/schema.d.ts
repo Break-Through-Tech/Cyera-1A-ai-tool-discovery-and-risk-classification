@@ -216,6 +216,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Assistant Status */
+        get: operations["read_assistant_status_assistant_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Turns */
+        get: operations["read_turns_assistant_turns_get"];
+        put?: never;
+        /** Create Turn */
+        post: operations["create_turn_assistant_turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/turns/{turn_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Turn */
+        get: operations["read_turn_assistant_turns__turn_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -254,6 +306,27 @@ export interface components {
             start: string;
             /** End */
             end: string;
+        };
+        /** AggregateEvidence */
+        AggregateEvidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "aggregate";
+            /** Evidence Id */
+            evidence_id: string;
+            scope: components["schemas"]["PinnedScope"];
+            /** Operation */
+            operation: string;
+            /** Query */
+            query: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Metric Definitions */
+            metric_definitions: string[];
+            /** Drilldown Reference */
+            drilldown_reference: string;
         };
         /**
          * AggregateReference
@@ -429,6 +502,17 @@ export interface components {
             /** Category */
             category: string | null;
         };
+        /** ApplicationRetrievalReference */
+        ApplicationRetrievalReference: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "application_retrieval";
+            run: components["schemas"]["RunReference"];
+            /** Record Id */
+            record_id: number;
+        };
         /**
          * ApplicationSummaryOut
          * @description One application of a succeeded Run: a resolved Tool or an unresolved Tool Candidate.
@@ -534,6 +618,13 @@ export interface components {
             flag_reasons: string[];
             /** Rule Version */
             rule_version: string;
+        };
+        /** AssistantStatusOut */
+        AssistantStatusOut: {
+            /** Available */
+            available: boolean;
+            /** Model Id */
+            model_id: string | null;
         };
         /** BatchCoverageOut */
         BatchCoverageOut: {
@@ -789,6 +880,17 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** CreateTurnRequest */
+        CreateTurnRequest: {
+            /** Question */
+            question: string;
+            scope?: components["schemas"]["TurnScopeIn"];
+            /**
+             * Briefing
+             * @default false
+             */
+            briefing: boolean;
+        };
         /** DepartmentOut */
         DepartmentOut: {
             /** Department */
@@ -894,6 +996,22 @@ export interface components {
             end: string | null;
             observed: components["schemas"]["ObservedRangeOut"];
         };
+        /**
+         * EventTimeRange
+         * @description UTC interval: inclusive start, exclusive end, resolved before tools run.
+         */
+        EventTimeRange: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
         /** EventsQueryOut */
         EventsQueryOut: {
             /** Run Ids */
@@ -920,6 +1038,48 @@ export interface components {
             version: string | null;
         };
         /**
+         * ExecutionStep
+         * @description Backend receipt of a completed attempt, never an LLM-authored narrative.
+         *
+         *     Arguments must be operation-validated and safe for analyst disclosure before
+         *     recording. Typed operation arguments will be defined with the integrations.
+         */
+        ExecutionStep: {
+            /** Step Id */
+            step_id: string;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "describe_dataset" | "summarize_usage" | "compare_usage" | "get_risk_assessments" | "get_evidence" | "retrieve_context";
+            scope: components["schemas"]["PinnedScope"];
+            /** Arguments */
+            arguments: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /** Outcome */
+            outcome: components["schemas"]["ToolSuccess"] | components["schemas"]["ToolLimitation"] | components["schemas"]["ToolFailure"];
+        };
+        /** FactualClaim */
+        FactualClaim: {
+            /** Text */
+            text: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
+        /**
          * FiltersOut
          * @description The scope and filter parameters as requested.
          */
@@ -938,6 +1098,53 @@ export interface components {
             risk_tiers: string[];
             /** Flagged */
             flagged: boolean | null;
+        };
+        /** Finding */
+        Finding: {
+            /** Facts */
+            facts: components["schemas"]["FactualClaim"][];
+            /** Interpretation */
+            interpretation: string;
+            /**
+             * Limitations
+             * @default []
+             */
+            limitations: string[];
+            /**
+             * Advisory Next Steps
+             * @default []
+             */
+            advisory_next_steps: string[];
+        };
+        /**
+         * GroundedAnswer
+         * @description A candidate answer, not a certification that its claims are supported.
+         */
+        GroundedAnswer: {
+            /**
+             * Kind
+             * @default grounded_answer
+             * @constant
+             */
+            kind: "grounded_answer";
+            scope: components["schemas"]["PinnedScope"];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /**
+             * Limitations
+             * @default []
+             */
+            limitations: string[];
+            /**
+             * Stop Reason
+             * @enum {string}
+             */
+            stop_reason: "sufficient_evidence" | "budget_reached";
+            /**
+             * Unfinished Work
+             * @default []
+             */
+            unfinished_work: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -988,6 +1195,33 @@ export interface components {
             reasons: string[];
         };
         JsonValue: unknown;
+        /** LimitedResponse */
+        LimitedResponse: {
+            /**
+             * Kind
+             * @default limited_response
+             * @constant
+             */
+            kind: "limited_response";
+            scope: components["schemas"]["PinnedScope"];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "clarification_required" | "unsupported" | "insufficient_evidence" | "budget_reached";
+            /** Message */
+            message: string;
+            /**
+             * Limitations
+             * @default []
+             */
+            limitations: string[];
+            /**
+             * Unfinished Work
+             * @default []
+             */
+            unfinished_work: string[];
+        };
         /** NeighborOut */
         NeighborOut: {
             /** Tool Id */
@@ -1083,6 +1317,42 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[TurnSummaryOut] */
+        Page_TurnSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["TurnSummaryOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PassageEvidence */
+        PassageEvidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "passage";
+            /** Evidence Id */
+            evidence_id: string;
+            /** Corpus Version */
+            corpus_version: string;
+            /** Document Id */
+            document_id: string;
+            /** Document Version */
+            document_version: string;
+            /** Passage Id */
+            passage_id: string;
+            /**
+             * Source Role
+             * @enum {string}
+             */
+            source_role: "project_policy" | "general_guidance" | "tool_evidence";
+            /** Excerpt */
+            excerpt: string;
+        };
         /**
          * PassageReference
          * @description A governance or source passage, identified like ``PassageEvidence``.
@@ -1102,6 +1372,21 @@ export interface components {
             /** Passage Id */
             passage_id: string;
         };
+        /**
+         * PinnedScope
+         * @description Backend-selected Runs, not a moving 'latest' pointer or an access grant.
+         */
+        PinnedScope: {
+            /** Runs */
+            runs: components["schemas"]["RunReference"][];
+            event_time: components["schemas"]["EventTimeRange"];
+            filters?: components["schemas"]["ScopeFilters"];
+            /**
+             * Qualifications
+             * @default []
+             */
+            qualifications: string[];
+        };
         /** PolicyStatusOut */
         PolicyStatusOut: {
             /**
@@ -1115,22 +1400,43 @@ export interface components {
             statuses: string[];
         };
         /**
+         * RecordEvidence
+         * @description ``record_id`` encodings are those of ``app.evidence.record_reference``.
+         */
+        RecordEvidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "record";
+            /** Evidence Id */
+            evidence_id: string;
+            run: components["schemas"]["RunReference"];
+            /**
+             * Record Type
+             * @enum {string}
+             */
+            record_type: "activity_event" | "usage_context" | "analysis_run" | "ai_evidence_sentence" | "website_capture" | "tool_metadata" | "category_neighbor" | "application_retrieval";
+            /** Record Id */
+            record_id: string;
+        };
+        /**
          * ResolveRequest
          * @description One typed reference; aggregate references are rejected toward their listing operation.
          */
         ResolveRequest: {
             /** Reference */
-            reference: components["schemas"]["ActivityEventReference"] | components["schemas"]["UsageContextReference"] | components["schemas"]["AnalysisRunReference"] | components["schemas"]["AiEvidenceSentenceReference"] | components["schemas"]["WebsiteCaptureReference"] | components["schemas"]["ToolMetadataReference"] | components["schemas"]["CategoryNeighborReference"] | components["schemas"]["PassageReference"] | components["schemas"]["AggregateReference"];
+            reference: components["schemas"]["ActivityEventReference"] | components["schemas"]["UsageContextReference"] | components["schemas"]["AnalysisRunReference"] | components["schemas"]["AiEvidenceSentenceReference"] | components["schemas"]["WebsiteCaptureReference"] | components["schemas"]["ToolMetadataReference"] | components["schemas"]["CategoryNeighborReference"] | components["schemas"]["ApplicationRetrievalReference"] | components["schemas"]["PassageReference"] | components["schemas"]["AggregateReference"];
         };
         /** ResolvedEvidence */
         ResolvedEvidence: {
             /** Reference */
-            reference: components["schemas"]["ActivityEventReference"] | components["schemas"]["UsageContextReference"] | components["schemas"]["AnalysisRunReference"] | components["schemas"]["AiEvidenceSentenceReference"] | components["schemas"]["WebsiteCaptureReference"] | components["schemas"]["ToolMetadataReference"] | components["schemas"]["CategoryNeighborReference"] | components["schemas"]["PassageReference"] | components["schemas"]["AggregateReference"];
+            reference: components["schemas"]["ActivityEventReference"] | components["schemas"]["UsageContextReference"] | components["schemas"]["AnalysisRunReference"] | components["schemas"]["AiEvidenceSentenceReference"] | components["schemas"]["WebsiteCaptureReference"] | components["schemas"]["ToolMetadataReference"] | components["schemas"]["CategoryNeighborReference"] | components["schemas"]["ApplicationRetrievalReference"] | components["schemas"]["PassageReference"] | components["schemas"]["AggregateReference"];
             /**
              * Role
              * @enum {string}
              */
-            role: "observed_activity" | "analysis_result" | "analysis_provenance" | "model_output" | "synthetic_policy" | "vendor_claim" | "governance_guidance";
+            role: "observed_activity" | "analysis_result" | "analysis_provenance" | "model_output" | "synthetic_policy" | "vendor_claim" | "supplied_functionality" | "supplied_usage_context" | "governance_guidance";
             source: components["schemas"]["SourceIdentity"];
             /** Dates */
             dates: {
@@ -1231,6 +1537,34 @@ export interface components {
             run_id: string;
         };
         /**
+         * ScopeFilters
+         * @description Empty tuples mean no restriction; unsupported filters must not be ignored.
+         */
+        ScopeFilters: {
+            /**
+             * Departments
+             * @default []
+             */
+            departments: string[];
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
+            /**
+             * Ai Statuses
+             * @default []
+             */
+            ai_statuses: ("ai" | "non_ai" | "unresolved")[];
+            /**
+             * Risk Tiers
+             * @default []
+             */
+            risk_tiers: ("High" | "Medium" | "Lower" | "unresolved")[];
+            /** Flagged */
+            flagged?: boolean | null;
+        };
+        /**
          * ScopeOut
          * @description What a scoped read covered: Runs used, filters, time bounds, definitions, coverage.
          */
@@ -1268,6 +1602,36 @@ export interface components {
             candidates: number;
         };
         /**
+         * ToolFailure
+         * @description Safe diagnostics only; raw exceptions and credentials do not belong here.
+         */
+        ToolFailure: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "failed";
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ToolLimitation */
+        ToolLimitation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "limited";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "unavailable" | "unsupported" | "clarification_required";
+            /** Message */
+            message: string;
+        };
+        /**
          * ToolMetadataReference
          * @description A synthetic Tool metadata row in the snapshot version the Run recorded.
          */
@@ -1280,6 +1644,42 @@ export interface components {
             run: components["schemas"]["RunReference"];
             /** Metadata Id */
             metadata_id: string;
+        };
+        /** ToolSuccess */
+        ToolSuccess: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "succeeded";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "data" | "no_matches";
+            /** Summary */
+            summary: string;
+            /** Data */
+            data: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: (components["schemas"]["RecordEvidence"] | components["schemas"]["AggregateEvidence"] | components["schemas"]["PassageEvidence"])[];
+            /**
+             * Qualifications
+             * @default []
+             */
+            qualifications: string[];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /** Continuation */
+            continuation?: string | null;
         };
         /** TrendOut */
         TrendOut: {
@@ -1317,6 +1717,103 @@ export interface components {
             returned: number;
             /** Total */
             total: number;
+        };
+        /** TurnDetailOut */
+        TurnDetailOut: {
+            /** Turn Id */
+            turn_id: string;
+            /** Question */
+            question: string;
+            scope: components["schemas"]["PinnedScope"];
+            /** Model Id */
+            model_id: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Answer */
+            answer: components["schemas"]["GroundedAnswer"] | components["schemas"]["LimitedResponse"] | null;
+            failure: components["schemas"]["ToolFailure"] | null;
+            /** Steps */
+            steps: components["schemas"]["ExecutionStep"][];
+            /** Evidence */
+            evidence: (components["schemas"]["RecordEvidence"] | components["schemas"]["AggregateEvidence"] | components["schemas"]["PassageEvidence"])[];
+        };
+        /** TurnScopeIn */
+        TurnScopeIn: {
+            /**
+             * Batch Ids
+             * @default []
+             */
+            batch_ids: string[];
+            /**
+             * Run Ids
+             * @default []
+             */
+            run_ids: string[];
+            /**
+             * Departments
+             * @default []
+             */
+            departments: string[];
+            /**
+             * Categories
+             * @default []
+             */
+            categories: ("Ai And Machine Learning" | "Business And Finance" | "Communication And Support" | "Creative And Entertainment" | "Data And Analytics" | "Education And Learning" | "Industry Specific" | "Marketing And Sales" | "Media And Content Creation" | "Operations And Management" | "Personal And Lifestyle" | "Security And Privacy" | "Specialized Technologies" | "Technology And Development" | "unresolved" | "inapplicable")[];
+            /**
+             * Ai Statuses
+             * @default []
+             */
+            ai_statuses: ("ai" | "non_ai" | "unresolved")[];
+            /**
+             * Risk Tiers
+             * @default []
+             */
+            risk_tiers: ("High" | "Medium" | "Lower" | "unresolved")[];
+            /** Flagged */
+            flagged?: boolean | null;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+        };
+        /** TurnSummaryOut */
+        TurnSummaryOut: {
+            /** Turn Id */
+            turn_id: string;
+            /** Question */
+            question: string;
+            scope: components["schemas"]["PinnedScope"];
+            /** Model Id */
+            model_id: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Answer */
+            answer: components["schemas"]["GroundedAnswer"] | components["schemas"]["LimitedResponse"] | null;
+            failure: components["schemas"]["ToolFailure"] | null;
         };
         /** UnresolvedStagesOut */
         UnresolvedStagesOut: {
@@ -1901,6 +2398,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedEvidence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_assistant_status_assistant_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatusOut"];
+                };
+            };
+        };
+    };
+    read_turns_assistant_turns_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TurnSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_turn_assistant_turns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_turn_assistant_turns__turn_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnDetailOut"];
                 };
             };
             /** @description Validation Error */

@@ -18,8 +18,16 @@ const ALLOWED: Record<"GET" | "POST", string[][]> = {
     ["contexts"],
     ["runs", "*", "contexts", "*"],
     ["events"],
+    ["assistant", "status"],
+    ["assistant", "turns"],
+    ["assistant", "turns", "*"],
   ],
-  POST: [["batches"], ["batches", "*", "runs"], ["evidence", "resolve"]],
+  POST: [
+    ["batches"],
+    ["batches", "*", "runs"],
+    ["evidence", "resolve"],
+    ["assistant", "turns"],
+  ],
 };
 
 function isAllowed(method: "GET" | "POST", segments: string[]) {

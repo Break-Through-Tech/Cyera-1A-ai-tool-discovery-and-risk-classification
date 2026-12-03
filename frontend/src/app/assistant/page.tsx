@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
-import AssistantPreview from "@/features/assistant/AssistantPreview";
+import AssistantWorkspace from "@/features/assistant/AssistantWorkspace";
+import ScopeBar from "@/features/scope/ScopeBar";
+import { parseScope } from "@/lib/scope";
+
 export const metadata: Metadata = { title: "Ask Shubham · Cyera" };
-export default function AssistantPage() {
+
+export default async function AssistantPage({
+  searchParams,
+}: PageProps<"/assistant">) {
+  const scope = parseScope(await searchParams);
   return (
     <section>
       <header className="page-header">
@@ -12,9 +19,11 @@ export default function AssistantPage() {
             Your AI governance assistant. From a finding to understanding.
           </p>
         </div>
-        <span className="preview-badge">Preview · not connected</span>
       </header>
-      <AssistantPreview />
+      <div className="mt-6">
+        <ScopeBar scope={scope} />
+      </div>
+      <AssistantWorkspace scope={scope} />
     </section>
   );
 }
