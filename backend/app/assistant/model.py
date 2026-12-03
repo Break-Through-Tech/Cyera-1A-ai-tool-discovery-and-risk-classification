@@ -31,7 +31,7 @@ class GeminiConfig(Contract):
         float, Field(strict=True, gt=0, le=600, allow_inf_nan=False)
     ] = 30
     max_output_tokens: Annotated[int, Field(strict=True, ge=1, le=32768)] = 4096
-    thinking_level: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] = "HIGH"
+    thinking_level: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] = "LOW"
 
     @field_validator("api_key")
     @classmethod
