@@ -17,8 +17,10 @@ from app.assistant.store import fail_interrupted_turns
 from app.config import Settings
 from app.db.engine import migrate, open_database
 from app.errors import register_error_handlers
+from app.evidence import EvidenceSources
 from app.pipeline import Pipeline
 from app.pipeline.default import default_pipeline
+from app.retrieval.corpus import GovernanceCorpus
 from app.retrieval.service import ApplicationRetrieval
 from app.runs import fail_interrupted_runs
 from app.versioning import current_code_commit
@@ -71,8 +73,19 @@ def create_app(
         pipeline = replace(pipeline, after_success=retrieval.index_run)
     app.state.pipeline = pipeline
     app.state.application_retrieval = retrieval
+    corpus = GovernanceCorpus.from_settings(settings)
+    app.state.governance_corpus = corpus
+    evidence_sources = EvidenceSources(
+        passages=corpus.resolve_passage if corpus is not None else None,
+    )
+    app.state.evidence_sources = evidence_sources
     app.state.assistant_tool_registry = build_tool_registry(
-        engine, settings, limits=limits, retrieval=retrieval,
+        engine,
+        settings,
+        limits=limits,
+        sources=evidence_sources,
+        retrieval=retrieval,
+        corpus=corpus,
     )
     app.state.code_commit = current_code_commit()
     register_error_handlers(app)

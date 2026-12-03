@@ -1,0 +1,45 @@
+{
+  "corpus_version": "governance-corpus-v1",
+  "passage_count": 475,
+  "dim": 384,
+  "model": {
+    "repo": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "files": [
+      "onnx/model.onnx",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "special_tokens_map.json",
+      "config.json"
+    ],
+    "pooling": "cls",
+    "normalized": true,
+    "dim": 384
+  },
+  "documents": [
+    {
+      "document_id": "nist-ai-rmf",
+      "document_version": "1.0",
+      "title": "NIST AI Risk Management Framework (AI RMF 1.0)",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "passages": 138,
+      "sha256": "7cf380a1e7c019fa2124ed10b66e20b61bd75d90a57ae07035f4ab35d75a0516"
+    },
+    {
+      "document_id": "owasp-llm-governance-checklist",
+      "document_version": "1.1",
+      "title": "OWASP LLM AI Cybersecurity & Governance Checklist",
+      "source_url": "https://genai.owasp.org/resource/llm-applications-cybersecurity-and-governance-checklist-english/",
+      "passages": 65,
+      "sha256": "1f5ab126f9bf262d30bd1d8ade641d6d4339fe5e1bffa8fdf149c0d2207b3509"
+    },
+    {
+      "document_id": "owasp-top-10-llm",
+      "document_version": "2026",
+      "title": "OWASP Top 10 for LLM Applications (2026)",
+      "source_url": "https://genai.owasp.org/llm-top-10/",
+      "passages": 272,
+      "sha256": "c6ce3c2de63f8b6e4adb1d996a059a19c58d1d4b8bae95c14a9a0a85ed6144c9"
+    }
+  ]
+}

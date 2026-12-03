@@ -87,10 +87,12 @@ _DESCRIPTIONS: dict[ToolName, str] = {
         "results, or '<record_type>:<run_id>:<record_id>'."
     ),
     "retrieve_context": (
-        "Search observed applications for functionality and supplied usage evidence, including "
-        "applications outside predefined categories. For similarity to an application, pass "
-        "its exact name or domain as similar_to. The backend applies the pinned scope. "
-        "Use structured tools for counts and risk. Similarity is only a relevance signal."
+        "Search observed applications for functionality and supplied usage evidence (including "
+        "applications outside predefined categories) and retrieve relevant governance guidance "
+        "passages from NIST AI RMF, OWASP Top 10 for LLM Applications 2026, and the OWASP LLM "
+        "Cybersecurity & Governance Checklist. For similarity to an application, pass its exact "
+        "name or domain as similar_to. The backend applies the pinned scope. Use structured "
+        "tools for counts and risk. Similarity is only a relevance signal."
     ),
 }
 

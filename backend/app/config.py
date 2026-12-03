@@ -21,6 +21,7 @@ class Settings:
         BACKEND_DIR / "config/known_tool_registry_exclusions.json"
     )
     neighbor_index_path: Path = REPO_DIR / "artifacts/category_neighbor_index/v1"
+    governance_corpus_path: Path = REPO_DIR / "artifacts/governance_corpus/v1"
     tool_metadata_path: Path = (
         REPO_DIR / "data/synthetic_enterprise_activity/v1/scenario_tool_metadata.csv"
     )

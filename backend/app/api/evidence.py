@@ -17,4 +17,6 @@ class ResolveRequest(BaseModel):
 def resolve(request: Request, body: ResolveRequest) -> ResolvedEvidence:
     """Read-only despite POST: open the stored source behind one Evidence reference."""
     with request.app.state.engine.connect() as connection:
-        return resolve_evidence(connection, body.reference)
+        return resolve_evidence(
+            connection, body.reference, request.app.state.evidence_sources
+        )

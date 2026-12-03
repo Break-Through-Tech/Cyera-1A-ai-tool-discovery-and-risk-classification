@@ -279,8 +279,12 @@ PASSAGE = {
 
 def test_a_passage_is_reported_unavailable_until_a_corpus_exists(analyzed):
     client, _, _ = analyzed
-
-    response = resolve(client, PASSAGE)
+    original = client.app.state.evidence_sources
+    client.app.state.evidence_sources = EvidenceSources()
+    try:
+        response = resolve(client, PASSAGE)
+    finally:
+        client.app.state.evidence_sources = original
 
     assert response.status_code == 501
     assert response.json()["code"] == "passage_corpus_unavailable"

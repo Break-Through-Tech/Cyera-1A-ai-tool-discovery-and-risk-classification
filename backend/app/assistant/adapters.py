@@ -67,6 +67,7 @@ from app.evidence import (
     to_record_evidence,
 )
 from app.overview import DEFINITIONS as OVERVIEW_DEFINITIONS
+from app.retrieval.corpus import GovernanceCorpus, PassageHit
 from app.retrieval.service import ApplicationRetrieval, RetrievalQueryError
 from app.scope import (
     CATEGORIES,
@@ -171,11 +172,13 @@ class QueryTools:
         sources: EvidenceSources,
         max_result_bytes: int,
         retrieval: ApplicationRetrieval | None = None,
+        corpus: GovernanceCorpus | None = None,
     ):
         self.engine = engine
         self.sources = sources
         self.max_result_bytes = max_result_bytes
         self.retrieval = retrieval
+        self.corpus = corpus
 
     def handlers(self) -> dict[str, ToolHandler]:
         handlers = {
@@ -186,13 +189,13 @@ class QueryTools:
             "get_evidence": self._handler(self.get_evidence),
         }
 
-        if self.retrieval is not None:
+        if self.retrieval is not None or self.corpus is not None:
             handlers["retrieve_context"] = self._retrieval_handler(self.retrieval)
         return handlers
 
-    def _retrieval_handler(self, retrieval: ApplicationRetrieval) -> ToolHandler:
+    def _retrieval_handler(self, retrieval: ApplicationRetrieval | None) -> ToolHandler:
         async def handle(scope: PinnedScope, arguments: ToolArguments) -> ToolOutcome:
-            if not retrieval.search_slot.acquire(blocking=False):
+            if retrieval is not None and not retrieval.search_slot.acquire(blocking=False):
                 return ToolLimitation(reason="unavailable", message="Application retrieval is busy; retry.")
 
             def execute() -> ToolOutcome:
@@ -201,12 +204,14 @@ class QueryTools:
                 except Exception:
                     return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
                 finally:
-                    retrieval.search_slot.release()
+                    if retrieval is not None:
+                        retrieval.search_slot.release()
 
             try:
                 future = asyncio.get_running_loop().run_in_executor(None, execute)
             except BaseException:
-                retrieval.search_slot.release()
+                if retrieval is not None:
+                    retrieval.search_slot.release()
                 raise
             # Hold admission until the worker exits, even if LangGraph stops waiting.
             return await asyncio.shield(future)
@@ -217,65 +222,125 @@ class QueryTools:
         self, connection: Connection, read: _Read, arguments: RetrieveContextArgs,
     ) -> ToolOutcome:
         retrieval = self.retrieval
-        states = retrieval.run_statuses(connection, read.scope.run_ids)
-        if any(state == "failed" for state in states.values()):
-            return ToolLimitation(
-                reason="unavailable", message="Application indexing failed for a pinned Run; retry indexing.",
-            )
-        if len(states) != len(read.scope.run_ids):
-            return ToolLimitation(
-                reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run.",
-            )
-        try:
-            result = retrieval.search(
-                read.pinned, arguments.query, limit=arguments.limit, similar_to=arguments.similar_to,
-            )
-        except RetrievalQueryError as error:
-            return ToolLimitation(
-                reason="clarification_required" if arguments.similar_to else "unsupported",
-                message=str(error),
-            )
-        except ValueError:
-            return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+        corpus = self.corpus
+        guidance_hits: tuple[PassageHit, ...] = ()
+        if corpus is not None and arguments.similar_to is None:
+            guidance_hits = corpus.search(arguments.query, limit=arguments.limit)
+
+        app_result = None
+        app_note: str | None = None
+        if retrieval is not None:
+            states = retrieval.run_statuses(connection, read.scope.run_ids)
+            if any(state == "failed" for state in states.values()):
+                if not guidance_hits:
+                    return ToolLimitation(
+                        reason="unavailable", message="Application indexing failed for a pinned Run; retry indexing.",
+                    )
+                app_note = "Application indexing failed for a pinned Run; only governance guidance passages were searched."
+            elif len(states) != len(read.scope.run_ids):
+                if not guidance_hits:
+                    return ToolLimitation(
+                        reason="unavailable", message="Application indexing is pending or unavailable for a pinned Run.",
+                    )
+                app_note = "Application indexing is pending for a pinned Run; only governance guidance passages were searched."
+            else:
+                try:
+                    app_result = retrieval.search(
+                        read.pinned, arguments.query, limit=arguments.limit, similar_to=arguments.similar_to,
+                    )
+                except RetrievalQueryError as error:
+                    return ToolLimitation(
+                        reason="clarification_required" if arguments.similar_to else "unsupported",
+                        message=str(error),
+                    )
+                except ValueError:
+                    return ToolFailure(code="retrieval_failed", message="Application retrieval failed; retry.")
+
+        app_hits = app_result.hits if app_result is not None else ()
+        total_items = len(app_hits) + len(guidance_hits)
 
         def build(count: int) -> ToolSuccess:
-            shown = result.hits[:count]
-            truncated = result.truncated or count < len(result.hits)
+            app_count = min(count, len(app_hits))
+            guidance_count = max(0, min(count - app_count, len(guidance_hits)))
+            shown_apps = app_hits[:app_count]
+            shown_guidance = guidance_hits[:guidance_count]
+            truncated = (
+                (app_result.truncated if app_result is not None else False)
+                or app_count < len(app_hits)
+                or guidance_count < len(guidance_hits)
+            )
             notes = [*read.warnings, *read.pinned.qualifications]
+            if app_note:
+                notes.append(app_note)
             notes.append("Similarity measures retrieval relevance. Source evidence determines what can be claimed.")
-            if result.searchable_candidates < result.eligible_candidates:
+            if app_result is not None and app_result.searchable_candidates < app_result.eligible_candidates:
                 notes.append("Some eligible applications had no searchable source for this request.")
+            if shown_guidance:
+                notes.append("Governance guidance passages come from NIST AI RMF 1.0, OWASP Top 10 for LLM Applications 2026, and OWASP LLM Governance Checklist v1.1.")
             if truncated:
                 notes.append("Only a preview of the ranked matches is shown.")
+
+            ev_map: dict[str, Evidence] = {}
+            for hit in shown_apps:
+                for ev in hit.evidence:
+                    ev_map[ev.evidence_id] = ev
+            guidance_payload = []
+            for hit in shown_guidance:
+                ev = hit.passage.to_evidence()
+                ev_map[ev.evidence_id] = ev
+                guidance_payload.append(
+                    {
+                        "document_id": hit.passage.document_id,
+                        "document_version": hit.passage.document_version,
+                        "title": hit.passage.title,
+                        "section": hit.passage.section,
+                        "passage_id": hit.passage.passage_id,
+                        "similarity": hit.similarity,
+                        "excerpt": hit.passage.text,
+                        "evidence_id": ev.evidence_id,
+                    }
+                )
+
+            has_data = bool(app_hits or guidance_hits)
+            if app_hits and guidance_hits:
+                summary = "Relevant observed applications and governance guidance passages were found."
+            elif app_hits:
+                summary = "Relevant observed applications were found."
+            elif guidance_hits:
+                summary = "Relevant governance guidance passages were found."
+            else:
+                summary = "No observed application or governance passage met the relevance cutoff."
+
+            data: dict[str, Any] = {
+                "eligible_candidates": app_result.eligible_candidates if app_result is not None else 0,
+                "searchable_candidates": app_result.searchable_candidates if app_result is not None else 0,
+                "hits": [
+                    {
+                        "run": hit.run.model_dump(mode="json"),
+                        "candidate_number": hit.candidate_number,
+                        "application_name": hit.application_name,
+                        "domain": hit.domain,
+                        "similarity": hit.similarity,
+                        "excerpt": hit.search_text,
+                        "source_kind": hit.source["kind"],
+                        "source_reference": hit.evidence[-1].evidence_id,
+                    }
+                    for hit in shown_apps
+                ],
+            }
+            if guidance_payload:
+                data["guidance_passages"] = guidance_payload
+
             return ToolSuccess(
-                outcome="data" if result.hits else "no_matches",
-                summary="Relevant observed applications were found." if result.hits
-                        else "No observed application met the relevance cutoff.",
-                data={
-                    "eligible_candidates": result.eligible_candidates,
-                    "searchable_candidates": result.searchable_candidates,
-                    "hits": [
-                        {
-                            "run": hit.run.model_dump(mode="json"),
-                            "candidate_number": hit.candidate_number,
-                            "application_name": hit.application_name,
-                            "domain": hit.domain,
-                            "similarity": hit.similarity,
-                            "excerpt": hit.search_text,
-                            "source_kind": hit.source["kind"],
-                            "source_reference": hit.evidence[-1].evidence_id,
-                        }
-                        for hit in shown
-                    ],
-                },
-                evidence=tuple({
-                    evidence.evidence_id: evidence for hit in shown for evidence in hit.evidence
-                }.values()),
+                outcome="data" if has_data else "no_matches",
+                summary=summary,
+                data=data,
+                evidence=tuple(ev_map.values()),
                 qualifications=tuple(dict.fromkeys(notes)),
                 truncated=truncated,
             )
 
-        return self._fit(build, len(result.hits))
+        return self._fit(build, total_items)
 
     def _handler(
         self, operation: Callable[[Connection, _Read, Any], ToolOutcome]
@@ -816,11 +881,18 @@ def build_tool_registry(
     limits: ExecutionLimits | None = None,
     sources: EvidenceSources | None = None,
     retrieval: ApplicationRetrieval | None = None,
+    corpus: GovernanceCorpus | None = None,
 ) -> ToolRegistry:
     """Build the bounded tools. Pass the same limits to the Assistant."""
     limits = limits or ExecutionLimits()
     retrieval = retrieval if retrieval is not None else ApplicationRetrieval.from_settings(engine, settings)
-    tools = QueryTools(engine, sources or EvidenceSources(), limits.max_tool_result_bytes, retrieval)
+    tools = QueryTools(
+        engine,
+        sources or EvidenceSources(),
+        limits.max_tool_result_bytes,
+        retrieval,
+        corpus=corpus,
+    )
     return ToolRegistry(tools.handlers())
 
 

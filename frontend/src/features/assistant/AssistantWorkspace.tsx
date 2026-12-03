@@ -543,10 +543,27 @@ function CitationChip({
     return <span className="assistant-citation">{label}</span>;
   }
 
+  const passageLabel = `${humanize(item.document_id)} · ${item.passage_id}`;
   return (
-    <span className="assistant-citation">
-      {humanize(item.source_role)} · {item.document_id}
-    </span>
+    <button
+      type="button"
+      className="assistant-citation is-clickable"
+      onClick={() =>
+        openEvidence(
+          {
+            kind: "passage",
+            corpus_version: item.corpus_version,
+            document_id: item.document_id,
+            document_version: item.document_version,
+            passage_id: item.passage_id,
+          },
+          passageLabel,
+        )
+      }
+    >
+      <Icon name="shield" width={12} height={12} />
+      {passageLabel}
+    </button>
   );
 }
 
