@@ -47,7 +47,10 @@ hidden CSV maps scenario IDs to `event_id` values and expected Tool identity,
 AI status, Category, and contextual risk behavior. It contains no employee
 data. Different ChatGPT departments are separate Usage Contexts; both have
 the same synthetic risk facts and therefore the same Lower tier. Non-AI and
-AI-unresolved cases do not receive a contextual-risk tier. Open Canvas AI is
+AI-unresolved cases do not receive a contextual-risk tier; under rubric v2.1
+the usage of AI-unresolved (and identity-unresolved) Tools is still recorded
+as `not_assessed` and flagged for review, while non-AI Tools get no Usage
+Context. Open Canvas AI is
 a fictional reviewed AI scenario whose category and risk remain unresolved.
 
 The two catalog-held-out Tools are in the frozen **test** partitions of both

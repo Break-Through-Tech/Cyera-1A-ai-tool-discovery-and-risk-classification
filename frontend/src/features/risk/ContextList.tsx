@@ -203,7 +203,11 @@ function Row({
           name={c.application_name}
           domain={c.domain}
           href={applicationHref(
-            { run_id: c.run_id, subject_kind: "tool", subject_id: c.tool_id },
+            {
+              run_id: c.run_id,
+              subject_kind: c.subject_kind,
+              subject_id: c.subject_id,
+            },
             back,
           )}
         />

@@ -41,12 +41,19 @@ def test_contexts_list_every_matching_context_in_a_stable_order(data_dir):
 
     items = body["items"]
     view = overview(client)
-    assert body["total"] == len(items) == sum(view["risk_distribution"].values()) == 11
+    # Ten tiered contexts plus the not_assessed usage of the unresolved Workbench candidate.
+    assert body["total"] == len(items) == sum(view["risk_distribution"].values()) == 12
     assert items == sorted(items, key=order_key)
     assert [item for page in pages for item in page["items"]] == items
-    assert {page["total"] for page in pages} == {11}
+    assert {page["total"] for page in pages} == {12}
     assert all(item["matching_events"] == item["event_count"] for item in items)
-    assert sum(item["event_count"] for item in items) == view["headline"]["ai_positive_events"]
+    tiered = [item for item in items if item["tier"] != "not_assessed"]
+    assert sum(item["event_count"] for item in tiered) == view["headline"]["ai_positive_events"]
+    [workbench] = [item for item in items if item["tier"] == "not_assessed"]
+    assert workbench["application_name"] == "Workbench"
+    assert (workbench["subject_kind"], workbench["subject_id"]) == ("candidate", "10")
+    assert workbench["event_count"] == view["headline"]["ai_unresolved_events"]
+    assert all(item["subject_kind"] == "tool" for item in tiered)
     assert {"contexts", "contexts.matching_events", "matching_contexts"} <= set(
         body["scope"]["count_definitions"]
     )
@@ -81,8 +88,9 @@ def test_context_counts_agree_with_the_overview(data_dir, filters):
     assert flagged == view["headline"]["flagged_contexts"]
     statuses = view["policy_status_distribution"]
     assert {s: sum(i["policy_status"] == s for i in body["items"]) for s in statuses} == statuses
+    # Contexts cover every event except non-AI usage (unresolved AI status is not_assessed).
     assert sum(i["matching_events"] for i in body["items"]) == events_total(
-        client, **filters, ai_determinations="ai"
+        client, **filters, ai_determinations=["ai", "unresolved"]
     )
 
 
@@ -107,7 +115,7 @@ def test_an_event_time_window_counts_only_the_contexts_matching_events(data_dir)
 
     body = contexts(client, **window)
 
-    assert 0 < body["total"] < 11
+    assert 0 < body["total"] < 12
     assert any(i["matching_events"] < i["event_count"] for i in body["items"])
     for item in body["items"]:
         assert 0 < item["matching_events"] == events_total(
@@ -135,7 +143,7 @@ def test_contexts_of_several_batches_are_per_run(data_dir):
 
     body = contexts(client)
 
-    assert body["total"] == 22
+    assert body["total"] == 24
     assert body["items"] == sorted(body["items"], key=order_key)
     assert {i["batch_id"]: i["run_id"] for i in body["items"]} == {
         s["batch_id"]: s["run_id"] for s in body["scope"]["selections"]

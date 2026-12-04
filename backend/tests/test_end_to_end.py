@@ -252,8 +252,17 @@ def scenario_mismatches(
             context["investigation_flag"],
             scenario["expected_investigation_flag"] == "true",
         )
+    elif risk == "not_assessed_ai_unresolved":
+        # Usage of a Tool whose AI status is unresolved is recorded, untiered and flagged.
+        contexts = [analysis.contexts.get(n) for n in numbers]
+        if None in contexts:
+            problems.append(f"events outside a not_assessed Usage Context ({numbers})")
+            return problems
+        expect("risk tiers", {c["tier"] for c in contexts}, {"not_assessed"})
+        expect("investigation flags", {c["investigation_flag"] for c in contexts}, {True})
+        expect("risk outcome", app["risk_outcome"], "not_assessed")
     else:
-        assert risk in ("not_applicable", "not_assessed_ai_unresolved"), risk
+        assert risk == "not_applicable", risk
         expect("Usage Contexts holding the scenario's events", numbers, {None})
         expect("risk outcome", app["risk_outcome"], "inapplicable")
         expect("investigation flag", scenario["expected_investigation_flag"], "not_applicable")

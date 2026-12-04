@@ -31,6 +31,8 @@ Main's team-confirmed [risk rubric v2.1](https://github.com/Break-Through-Tech/C
 
 The v2/v2.1 evaluator is implemented separately on risk-analysis in commits `985b71a` and `e090b40`. It introduces Low, Medium, High, unresolved and not_assessed, with usage-aware rules. This is an integration gap in the requested baselines, not an implementation missing from every branch. [Main evaluator](https://github.com/Break-Through-Tech/Cyera-1A-ai-tool-discovery-and-risk-classification/blob/d271c83de9b9bf222546612f9bb66fd108ce247c/backend/app/pipeline/risk.py); [risk-analysis evaluator](https://github.com/Break-Through-Tech/Cyera-1A-ai-tool-discovery-and-risk-classification/blob/e090b40/backend/app/pipeline/risk.py).
 
+Update: `main` has since integrated the v2.1 evaluator, and usage whose identity or AI status is unresolved is now saved as `not_assessed` Usage Contexts as on risk-analysis (see [ADR 0005](../docs/adr/0005-contextual-risk-uses-owasp-acceptable-use-matrix.md)).
+
 Before production frontend risk integration, reconcile the selected evaluator, API enum/schema compatibility, stored Run versions and tests. Do not silently relabel Lower to Low or treat not_assessed as unresolved. Do not merge risk-analysis just to make a mockup work.
 
 ### Assistant public transport and retrieval

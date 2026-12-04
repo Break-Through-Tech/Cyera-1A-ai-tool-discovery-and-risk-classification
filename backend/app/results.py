@@ -117,10 +117,12 @@ def save_stage_results(
 
 
 def no_risk_tier_reasons(identity_outcome: str, ai_determination: str) -> tuple[str, ...]:
-    """Why a Tool Candidate or application got no Usage Context, so no risk tier; empty if it did.
+    """Why a Tool Candidate or application got no risk tier; empty if it can get one.
 
     Mirrors ``assess_usage_contexts``: only a resolved Tool that AI Determination called AI
-    is assessed. Spelled as the inapplicable Category Classification reasons are stored.
+    is assessed. A non-AI Tool gets no Usage Context; a Tool whose identity or AI status is
+    unresolved gets ``not_assessed`` contexts (no tier) and these reasons. Spelled as the
+    inapplicable Category Classification reasons are stored.
     """
     reasons = []
     if identity_outcome not in RESOLVED_OUTCOMES:

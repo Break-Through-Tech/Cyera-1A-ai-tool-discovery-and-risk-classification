@@ -567,8 +567,8 @@ def test_result_size_limit_shrinks_pages_into_explicit_previews(world):
             limit=100,
             **({"continuation": continuation} if continuation else {}),
         )
-        assert page.truncated and page.data["returned"] < 11
-        assert page.data["total"] == page.data["counts"]["total"] == 11
+        assert page.truncated and page.data["returned"] < 12
+        assert page.data["total"] == page.data["counts"]["total"] == 12
         assert any("Preview: Usage Contexts" in q for q in page.qualifications)
         seen += [r["context_number"] for r in page.data["assessments"]]
         continuation = page.continuation

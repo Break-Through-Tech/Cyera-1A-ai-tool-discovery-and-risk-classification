@@ -40,7 +40,7 @@ class ApplicationSummaryOut(BaseModel):
     category_outcome: str
     category: str | None
     context_count: int
-    risk_outcome: Literal["assessed", "inapplicable"]
+    risk_outcome: Literal["assessed", "not_assessed", "inapplicable"]
     highest_tier: str | None
     investigation_flag: bool
     policy_statuses: list[str]
@@ -201,7 +201,7 @@ class PolicyStatusOut(BaseModel):
 
 
 class RiskOut(BaseModel):
-    outcome: Literal["assessed", "inapplicable"]
+    outcome: Literal["assessed", "not_assessed", "inapplicable"]
     reason: str | None
     highest_tier: str | None
     tier_counts: dict[str, int]

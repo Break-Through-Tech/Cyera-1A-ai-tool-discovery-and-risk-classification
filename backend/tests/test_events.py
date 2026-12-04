@@ -49,8 +49,9 @@ def test_events_list_every_matching_event_in_a_stable_order(data_dir):
     assert sample["department"] == supplied[sample["event_id"]]["department"]
     assert "events" in page["scope"]["count_definitions"]
     workbench = [e for e in items if e["application_name"] == "Workbench"]
+    # Its usage is recorded in one not_assessed Usage Context, the last of the Run.
     assert {(e["subject_kind"], e["identity_outcome"], e["context_number"]) for e in workbench} == {
-        ("candidate", "unresolved_candidate", None)
+        ("candidate", "unresolved_candidate", 12)
     }
     assert {e["subject_id"] for e in workbench} == {str(workbench[0]["candidate_number"])}
 

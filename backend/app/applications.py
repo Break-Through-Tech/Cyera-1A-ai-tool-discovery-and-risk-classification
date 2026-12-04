@@ -2,7 +2,9 @@
 
 A resolved Tool is addressed as ``("tool", tool_id)`` and gathers every Tool Candidate the
 Run resolved to it (several observed names can resolve to one known Tool by domain). An
-unresolved Tool Candidate has no Tool ID and is addressed as ``("candidate", number)``.
+unresolved Tool Candidate has no Tool ID and is addressed as ``("candidate", number)``; its
+``not_assessed`` Usage Contexts are stored under ``unresolved:<domain>`` with its first
+application name, and are matched back to it by that pair.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -17,11 +19,12 @@ from app.db.tables import (
     tool_candidates,
     usage_context_assessments,
 )
-from app.pipeline.usage_contexts import RESOLVED_OUTCOMES
+from app.pipeline.usage_contexts import RESOLVED_OUTCOMES, UNRESOLVED_TOOL_PREFIX
 from app.results import no_risk_tier_reasons
 from app.scope import Scope, context_conditions, scoped_events
 
-# Highest first; an unresolved tier ranks below every resolved one.
+# Highest first; an unresolved tier ranks below every resolved one, and not_assessed (no tier)
+# ranks last.
 TIER_ORDER = ("High", "Medium", "Low", "unresolved", "not_assessed")
 _AI_PRECEDENCE = ("ai", "unresolved", "non_ai")
 
@@ -55,6 +58,7 @@ _KEYS = ("run_id", "candidate_number")
 _CONTEXT_COLUMNS = (
     "context_number",
     "tool_id",
+    "application_name",
     "department",
     "usage_purpose",
     "data_sensitivity_tier",
@@ -126,12 +130,14 @@ def list_applications(
     }
     table = usage_context_assessments
     matching_contexts: dict[tuple[str, str], list[int]] = {}
-    for run_id, tool_id, number in connection.execute(
-        select(table.c.run_id, table.c.tool_id, table.c.context_number)
+    for row in connection.execute(
+        select(table.c.run_id, table.c.tool_id, table.c.application_name, table.c.context_number)
         .where(*context_conditions(scope))
         .order_by(table.c.run_id, table.c.context_number)
-    ):
-        matching_contexts.setdefault((run_id, tool_id), []).append(number)
+    ).mappings():
+        matching_contexts.setdefault((row["run_id"], _context_owner(row)), []).append(
+            row["context_number"]
+        )
     batch_ids = {s.run_id: s.batch_id for s in scope.selections}
     needle = application.casefold() if application is not None else None
 
@@ -150,11 +156,8 @@ def list_applications(
             needle in text.casefold() for text in (*summary.application_names, summary.domain)
         ):
             continue
-        contexts = (
-            matching_contexts.get((summary.run_id, summary.subject_id), [])
-            if summary.subject_kind == "tool"
-            else []
-        )
+        owner = _summary_owner(summary)
+        contexts = matching_contexts.get((summary.run_id, owner), [])
         rows.append(
             {
                 **asdict(summary),
@@ -192,15 +195,21 @@ def get_application(
     candidates = _candidates(connection, [run_id], *where)
     if not candidates:
         return None
-    contexts = (
-        _contexts(connection, [run_id], usage_context_assessments.c.tool_id == subject_id)
-        if subject_kind == "tool"
-        else []
-    )
-    summary = _summarize(candidates, contexts)[0]
     first = candidates[0]
+    if subject_kind == "tool":
+        owner = [usage_context_assessments.c.tool_id == subject_id]
+    else:
+        owner = [
+            usage_context_assessments.c.tool_id == f"{UNRESOLVED_TOOL_PREFIX}{first['domain']}",
+            usage_context_assessments.c.application_name == first["application_names"][0],
+        ]
+    contexts = _contexts(connection, [run_id], *owner)
+    summary = _summarize(candidates, contexts)[0]
     reasons = no_risk_tier_reasons(summary.identity_outcome, summary.ai_determination)
     no_context_reason = None if contexts else next(iter(reasons), None)
+    # A not_assessed context has no tier, so the risk keeps the reason even when one exists.
+    tiered = any(c["tier"] != "not_assessed" for c in contexts)
+    no_tier_reason = None if tiered else next(iter(reasons), None)
     return {
         "run_id": run_id,
         "batch_id": batch_id,
@@ -254,7 +263,7 @@ def get_application(
         },
         "risk": {
             "outcome": summary.risk_outcome,
-            "reason": no_context_reason,
+            "reason": no_tier_reason,
             "highest_tier": summary.highest_tier,
             "tier_counts": {
                 tier: count
@@ -274,13 +283,15 @@ def _summarize(
     subjects: dict[tuple[str, str, str], list[Mapping]] = {}
     for candidate in candidates:
         subjects.setdefault((candidate["run_id"], *_subject(candidate)), []).append(candidate)
-    contexts_by_tool: dict[tuple[str, str], list[Mapping]] = {}
+    contexts_by_owner: dict[tuple[str, str], list[Mapping]] = {}
     for context in contexts:
-        contexts_by_tool.setdefault((context["run_id"], context["tool_id"]), []).append(context)
+        key = (context["run_id"], _context_owner(context))
+        contexts_by_owner.setdefault(key, []).append(context)
 
     summaries = []
     for (run_id, kind, subject_id), grouped in subjects.items():
-        found = contexts_by_tool.get((run_id, subject_id), []) if kind == "tool" else []
+        owner = subject_id if kind == "tool" else _candidate_owner(grouped[0])
+        found = contexts_by_owner.get((run_id, owner), [])
         ai = _tool_ai_determination(c["ai"]["determination"] for c in grouped)
         # Only a known Tool groups several candidates; its AI-positive ones share one catalog
         # Category, so the first candidate with the Tool's AI outcome speaks for all of them.
@@ -302,13 +313,75 @@ def _summarize(
                 category_outcome=category["outcome"],
                 category=category["category"],
                 context_count=len(found),
-                risk_outcome="assessed" if found else "inapplicable",
+                risk_outcome=_risk_outcome(tiers),
                 highest_tier=next((t for t in TIER_ORDER if t in tiers), None),
                 investigation_flag=any(c["investigation_flag"] for c in found),
                 policy_statuses=tuple(sorted({c["facts"]["policy_status"] for c in found})),
             )
         )
     return summaries
+
+
+def _risk_outcome(tiers: set[str]) -> str:
+    """``assessed`` if a context has a tier, ``not_assessed`` if every context is untiered
+    usage of an unresolved Tool, ``inapplicable`` without contexts (non-AI)."""
+    if tiers - {"not_assessed"}:
+        return "assessed"
+    return "not_assessed" if tiers else "inapplicable"
+
+
+def context_subjects(connection: Connection, contexts: Sequence[Mapping]) -> list[tuple[str, str]]:
+    """The ``(subject_kind, subject_id)`` of the application each Usage Context belongs to.
+
+    A resolved Tool's context is ``("tool", tool_id)``. An unresolved Tool Candidate's
+    not_assessed context is ``("candidate", number)``, found by its domain and first name.
+    """
+    unresolved_runs = sorted(
+        {c["run_id"] for c in contexts if c["tool_id"].startswith(UNRESOLVED_TOOL_PREFIX)}
+    )
+    owners: dict[tuple[str, str], str] = {}
+    if unresolved_runs:
+        for row in connection.execute(
+            select(
+                tool_candidates.c.run_id,
+                tool_candidates.c.candidate_number,
+                tool_candidates.c.domain,
+                tool_candidates.c.application_names,
+            )
+            .where(
+                tool_candidates.c.run_id.in_(unresolved_runs),
+                tool_candidates.c.outcome.not_in(RESOLVED_OUTCOMES),
+            )
+            .order_by(tool_candidates.c.run_id, tool_candidates.c.candidate_number)
+        ).mappings():
+            owners.setdefault(
+                (row["run_id"], _candidate_owner(row)), str(row["candidate_number"])
+            )
+    subjects = []
+    for context in contexts:
+        number = owners.get((context["run_id"], _context_owner(context)))
+        subjects.append(("candidate", number) if number else ("tool", context["tool_id"]))
+    return subjects
+
+
+def _context_owner(context: Mapping) -> str:
+    """The key that ties a Usage Context to its application: its Tool ID, or for an unresolved
+    Tool Candidate's not_assessed context, the ``unresolved:<domain>`` stand-in and its name."""
+    tool_id = context["tool_id"]
+    if tool_id.startswith(UNRESOLVED_TOOL_PREFIX):
+        return f"{tool_id}|{context['application_name']}"
+    return tool_id
+
+
+def _candidate_owner(candidate: Mapping) -> str:
+    """``_context_owner`` of an unresolved Tool Candidate's contexts."""
+    return f"{UNRESOLVED_TOOL_PREFIX}{candidate['domain']}|{candidate['application_names'][0]}"
+
+
+def _summary_owner(summary: ApplicationSummary) -> str:
+    if summary.subject_kind == "tool":
+        return summary.subject_id
+    return f"{UNRESOLVED_TOOL_PREFIX}{summary.domain}|{summary.application_names[0]}"
 
 
 def _subject(candidate: Mapping) -> tuple[str, str]:

@@ -31,6 +31,7 @@ from sqlalchemy import (
     Subquery,
     and_,
     distinct,
+    exists,
     false,
     func,
     or_,
@@ -270,11 +271,17 @@ def context_conditions(scope: Scope) -> list[ColumnElement[bool]]:
         where.append(table.c.department.in_(filters.departments))
     if filters.categories:
         named = [c for c in filters.categories if c not in CATEGORY_OUTCOMES]
-        # A context is an AI Tool's, so its Category is assigned or, when null, unresolved.
+        # A tiered context is an AI Tool's, so its Category is assigned or, when null,
+        # unresolved. A not_assessed context whose AI status is unresolved has an inapplicable
+        # Category, as Category Classification only runs on AI-positive candidates.
+        inapplicable = _ai_status_unresolved(table)
         where.append(
             or_(
                 table.c.category.in_(named),
-                table.c.category.is_(None) if "unresolved" in filters.categories else false(),
+                and_(table.c.category.is_(None), ~inapplicable)
+                if "unresolved" in filters.categories
+                else false(),
+                inapplicable if "inapplicable" in filters.categories else false(),
             )
         )
     if filters.start is not None or filters.end is not None:
@@ -531,6 +538,15 @@ def _event_conditions(filters: Filters) -> list[ColumnElement[bool]]:
     if filters.departments:
         where.append(activity_events.c.department.in_(filters.departments))
     return where
+
+
+def _ai_status_unresolved(table) -> ColumnElement[bool]:
+    """A not_assessed context whose Tool's AI status is unresolved (rubric v2.1)."""
+    code = func.json_each(table.c.reason_codes).table_valued("value", name="context_reason")
+    return and_(
+        table.c.tier == "not_assessed",
+        exists(select(1).select_from(code).where(code.c.value == "ai_status_unresolved")),
+    )
 
 
 def _context_only_conditions(filters: Filters) -> list[ColumnElement[bool]]:

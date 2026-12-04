@@ -32,6 +32,8 @@ from app.pipeline.risk_explain import explain
 from app.pipeline.risk_refs import references
 
 RESOLVED_OUTCOMES = {"known_tool", "observed_tool"}
+# Tool ID stand-in for a not_assessed context of an unresolved Tool Candidate (no Tool ID).
+UNRESOLVED_TOOL_PREFIX = "unresolved:"
 _CONTEXT_FIELDS = ("department", "usage_purpose", "data_sensitivity_tier", "interaction_class")
 _METADATA_COLUMNS = {
     "policy_status": "approved_status",
@@ -116,9 +118,10 @@ def assess_usage_contexts(
     for candidate, ai, classification in zip(
         identities, ai_determinations, category_classifications, strict=True
     ):
-        identity_resolved = candidate.outcome in RESOLVED_OUTCOMES
-        if not (identity_resolved and ai.determination == "ai"):
+        if ai.determination == "non_ai":
             continue
+        identity_resolved = candidate.outcome in RESOLVED_OUTCOMES
+        eligible = identity_resolved and ai.determination == "ai"
         row = metadata.find(candidate.domain, normalize_name(candidate.application_names[0]))
         _, unrecognized_tool = tool_facts(row)
         for context in _usage_contexts(candidate, by_event_id):
@@ -127,7 +130,10 @@ def assess_usage_contexts(
             _, original = normalize_fact("data_sensitivity_tier", context.data_sensitivity_tier)
             if original is not None:
                 unrecognized["data_sensitivity_tier"] = original
-            assessment = assess(facts, context.event_ids)
+            if eligible:
+                assessment = assess(facts, context.event_ids)
+            else:
+                assessment = not_assessed(facts, identity_resolved, ai.determination)
             assessed.append(
                 _assess_context(context, row, facts, assessment, unrecognized, classification, ai)
             )
@@ -188,7 +194,7 @@ def _usage_contexts(
         groups.setdefault(key, []).append(event)
     return [
         UsageContext(
-            candidate.tool_id or f"unresolved:{candidate.domain}",
+            candidate.tool_id or f"{UNRESOLVED_TOOL_PREFIX}{candidate.domain}",
             candidate.application_names[0],
             candidate.domain,
             *key,

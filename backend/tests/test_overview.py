@@ -83,7 +83,8 @@ def test_overview_reports_the_fixture_run(data_dir):
         tier: sum(c["tier"] == tier for c in contexts)
         for tier in ("High", "Medium", "Low", "unresolved", "not_assessed")
     }
-    assert body["policy_status_distribution"] == {"approved": 7, "unapproved": 3, "unknown": 1}
+    # "unknown" includes the not_assessed usage of the unresolved Workbench candidate.
+    assert body["policy_status_distribution"] == {"approved": 7, "unapproved": 3, "unknown": 2}
     assert body["categories"] == [
         {"outcome": "assigned", "category": "Communication And Support", "ai_positive_events": 95},
         {"outcome": "assigned", "category": "Technology And Development", "ai_positive_events": 32},
@@ -103,7 +104,7 @@ def test_overview_reports_the_fixture_run(data_dir):
             "ai_positive_events": 259,
             "known_ai_tools": 2,
             "observed_ai_tools": 7,
-            "flagged_contexts": 4,
+            "flagged_contexts": 5,  # includes the not_assessed Workbench context
         }
     ]
     trend = body["trend"]
@@ -171,7 +172,7 @@ def test_event_time_window_selects_activity_and_contexts_with_matching_events(da
     [
         ("Technology And Development", 32, 0, 1),
         ("unresolved", 132, 0, 8),
-        ("inapplicable", 0, 6, 0),
+        ("inapplicable", 0, 6, 1),  # Workbench's not_assessed context
     ],
 )
 def test_category_filter_selects_categories_and_outcomes(
@@ -191,8 +192,9 @@ def test_policy_status_filter_includes_unknown(data_dir):
 
     body = overview(client, policy_statuses="unknown")
 
-    assert body["policy_status_distribution"] == {"approved": 0, "unapproved": 0, "unknown": 1}
+    assert body["policy_status_distribution"] == {"approved": 0, "unapproved": 0, "unknown": 2}
     assert body["risk_distribution"]["unresolved"] == 1
+    assert body["risk_distribution"]["not_assessed"] == 1  # Workbench
     assert body["headline"]["ai_positive_events"] == 3  # Open Canvas AI
 
 

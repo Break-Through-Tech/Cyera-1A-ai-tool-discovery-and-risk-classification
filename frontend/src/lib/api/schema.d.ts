@@ -454,7 +454,7 @@ export interface components {
              * Risk Outcome
              * @enum {string}
              */
-            risk_outcome: "assessed" | "inapplicable";
+            risk_outcome: "assessed" | "not_assessed" | "inapplicable";
             /** Highest Tier */
             highest_tier: string | null;
             /** Investigation Flag */
@@ -490,9 +490,9 @@ export interface components {
             run_id: string;
             /**
              * Subject Kind
-             * @constant
+             * @enum {string}
              */
-            subject_kind: "tool";
+            subject_kind: "tool" | "candidate";
             /** Subject Id */
             subject_id: string;
             /** Application Name */
@@ -549,7 +549,7 @@ export interface components {
              * Risk Outcome
              * @enum {string}
              */
-            risk_outcome: "assessed" | "inapplicable";
+            risk_outcome: "assessed" | "not_assessed" | "inapplicable";
             /** Highest Tier */
             highest_tier: string | null;
             /** Investigation Flag */
@@ -810,6 +810,13 @@ export interface components {
             context_number: number;
             /** Tool Id */
             tool_id: string;
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "tool" | "candidate";
+            /** Subject Id */
+            subject_id: string;
             /** Application Name */
             application_name: string;
             /** Domain */
@@ -1507,7 +1514,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "assessed" | "inapplicable";
+            outcome: "assessed" | "not_assessed" | "inapplicable";
             /** Reason */
             reason: string | null;
             /** Highest Tier */

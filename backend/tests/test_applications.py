@@ -127,7 +127,7 @@ def test_a_non_ai_tool_has_determinations_but_no_context_or_tier(data_dir):
     assert detail["risk"]["tier_counts"] == {}
 
 
-def test_an_unresolved_candidate_shows_its_determinations_without_a_tier(data_dir):
+def test_an_unresolved_candidate_shows_its_usage_as_not_assessed(data_dir):
     client, run_id = analyzed(data_dir)
 
     response = client.get(f"/runs/{run_id}/applications/candidate/10")
@@ -149,15 +149,22 @@ def test_an_unresolved_candidate_shows_its_determinations_without_a_tier(data_di
         "blocked_destination",
     )
     assert detail["activity"]["first_observed_at"] <= detail["activity"]["last_observed_at"]
-    assert detail["usage_contexts"]["reason"] == "identity_unresolved"
+    # Its usage is recorded as not_assessed: visible and flagged, but never given a tier.
+    usage = detail["usage_contexts"]
+    assert usage["outcome"] == "applicable" and usage["reason"] is None
+    assert usage["count"] == len(usage["references"]) > 0
+    assert usage["event_count"] == detail["summary"]["event_count"]
+    assert {r["tier"] for r in usage["references"]} == {"not_assessed"}
+    assert detail["summary"]["risk_outcome"] == "not_assessed"
+    assert detail["summary"]["highest_tier"] == "not_assessed"
     assert detail["risk"] == {
-        "outcome": "inapplicable",
+        "outcome": "not_assessed",
         "reason": "identity_unresolved",
-        "highest_tier": None,
-        "tier_counts": {},
-        "investigation_flag": False,
-        "flag_reasons": [],
-        "rule_versions": [],
+        "highest_tier": "not_assessed",
+        "tier_counts": {"not_assessed": usage["count"]},
+        "investigation_flag": True,
+        "flag_reasons": ["tool_not_assessed", "not_in_ai_inventory"],
+        "rule_versions": ["owasp-usage-risk-v2.1"],
     }
 
 

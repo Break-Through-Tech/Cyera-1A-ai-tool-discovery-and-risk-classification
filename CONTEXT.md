@@ -69,7 +69,7 @@ One execution of a particular discovery, classification, and risk-rule version a
 _Avoid_: Batch; model version; unresolved determination
 
 **Usage Context**:
-An Analysis Run's grouping of activity involving one resolved Tool within a shared department, Usage Purpose, Data Sensitivity Tier, and time window. Only a Usage Context involving an AI Tool is eligible for contextual governance-risk assessment.
+An Analysis Run's grouping of activity involving one Tool or unresolved Tool Candidate within a shared department, Usage Purpose, Data Sensitivity Tier, interaction class, and time window. Only a Usage Context involving a resolved AI Tool is eligible for contextual governance-risk assessment. Usage whose identity or AI status is unresolved still forms Usage Contexts, recorded as Not Assessed; a non-AI Tool has none.
 _Avoid_: Activity Event; Tool Candidate; global Tool risk
 
 **Policy Status**:
@@ -77,8 +77,12 @@ An organization- or synthetic-scenario-supplied disposition toward a Tool within
 _Avoid_: Risk tier; inferred approval
 
 **Contextual Risk Assessment**:
-A deterministic evaluation of an AI Tool's Usage Context against the project's versioned governance-risk rules, producing risk factors, a tier, reasons, and unknowns. It does not establish Policy Status or compliance.
+A deterministic evaluation of an AI Tool's Usage Context against the project's versioned governance-risk rules, producing risk factors, a tier (Low, Medium, High, or unresolved), reasons, an explanation, and unknowns. It does not establish Policy Status or compliance.
 _Avoid_: Global Tool risk; Policy Status; compliance determination
+
+**Not Assessed**:
+The outcome recorded for a Usage Context whose Tool identity or AI status is unresolved. No tier is assigned and no rubric fact is judged; the usage stays visible, carries its reasons (`identity_unresolved`, `ai_status_unresolved`), and is flagged for review. It is distinct from an unresolved tier, which is a rubric result for an assessed AI Tool whose facts are all unknown.
+_Avoid_: Unresolved tier; low risk; skipped usage
 
 **Evidence**:
 A provenance-preserving source used to support a determination, assessment, or explanation and referenced by stable source identity, version, and explicit role. Evidence does not erase distinctions among observed activity, Tool, contextual or policy, and governance sources.

@@ -448,7 +448,8 @@ Add to or replace in `backend/tests/`:
   - `app_open` and `file_upload` with the same other fields give two contexts;
   - a blank or unrecognized `event_type` (including `extension_install`) gives its own
     `unknown` context;
-  - non-AI and unresolved-AI candidates get no context.
+  - non-AI candidates get no context; candidates whose identity or AI status is unresolved
+    get `not_assessed` contexts (no tier, `tool_not_assessed` flag) (v2.1).
 - **`test_risk_results.py` / `test_default_pipeline.py`:** v2 columns are saved and returned
   by the API; `Low` is accepted and `Lower` rejected.
 
