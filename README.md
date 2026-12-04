@@ -9,7 +9,17 @@ A working prototype that turns raw enterprise application activity into explaina
 ### 👥 **Team Members**
 
 | Name             | GitHub Handle | Contribution                                                             |
-|---
+|------------------|---------------|--------------------------------------------------------------------------|
+|  Shubham Arya   | @Arya25 | Challenge Advisor            |
+|  Aram Ramos  | @aramseries  | AI Coach  |
+|  Newton Ma      |@newtonma7   |Fellow                  |
+|  Elaine Zou      |@elainez-3214        |Fellow   |
+|  Katy Ng      |@katy-ng     |Fellow           |
+|  Swarna Sre Ganesh Shankar  | @chanabyte    |Fellow           |
+|  Seedorf Otchere | @seeedorfff  | Fellow |
+|  Dipsha Budhathoki | @rhaeg4r  | Fellow |
+
+---
 
 ## 🎯 **Project Highlights**
 
