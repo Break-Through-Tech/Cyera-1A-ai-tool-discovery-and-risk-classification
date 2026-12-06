@@ -38,6 +38,10 @@ const TEXT: Record<string, string> = {
 
   // Contexts, policy and risk
   identity_unresolved: "Not applicable because the tool's identity is unresolved.",
+  // Not assessed usage contexts (unresolved tools, kept visible for review)
+  ai_status_unresolved: "Not assessed because it is unknown whether this tool is AI.",
+  not_in_ai_inventory: "This tool is not in the AI tool inventory.",
+  tool_not_assessed: "No risk tier was assigned because this tool could not be assessed. It is flagged for review.",
   no_usage_context: "Not applicable because there is no usage context.",
   high_tier: "The usage context is in the High tier.",
   unapproved_tool: "The tool is not approved by policy.",

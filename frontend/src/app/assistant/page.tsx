@@ -3,7 +3,7 @@ import AssistantWorkspace from "@/features/assistant/AssistantWorkspace";
 import ScopeBar from "@/features/scope/ScopeBar";
 import { parseScope } from "@/lib/scope";
 
-export const metadata: Metadata = { title: "Ask Shubham · Cyera" };
+export const metadata: Metadata = { title: "Assistant · Cyera" };
 
 export default async function AssistantPage({
   searchParams,
@@ -14,7 +14,7 @@ export default async function AssistantPage({
       <header className="page-header">
         <div>
           <p className="eyebrow">Visibility. Context. Confidence.</p>
-          <h1>Ask Shubham</h1>
+          <h1>Ask Cyera</h1>
           <p className="page-description">
             Your AI governance assistant. From a finding to understanding.
           </p>

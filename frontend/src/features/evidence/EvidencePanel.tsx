@@ -231,7 +231,8 @@ function EvidenceBody({ e }: { e: ResolvedEvidence }) {
           <dd>{humanize(e.source.type)}</dd>
           <dt className="text-muted">ID</dt>
           <dd className="break-all">{e.source.id}</dd>
-          {e.source.url && (
+          {/* Source URLs can come from uploaded data, so only web links become clickable. */}
+          {e.source.url && /^https?:\/\//i.test(e.source.url) && (
             <>
               <dt className="text-muted">Link</dt>
               <dd className="break-all">
