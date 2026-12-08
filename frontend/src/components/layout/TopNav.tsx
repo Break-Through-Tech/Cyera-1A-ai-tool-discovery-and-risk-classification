@@ -15,7 +15,7 @@ const tabs: {
   { href: "/data", label: "Data & analysis", icon: "data", findings: false },
   {
     href: "/assistant",
-    label: "Ask Cyera",
+    label: "Ask Nel",
     icon: "sparkles",
     findings: true,
   },

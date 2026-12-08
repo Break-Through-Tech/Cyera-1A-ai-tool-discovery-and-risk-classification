@@ -32,7 +32,7 @@ export default function PageHeader({
           aria-haspopup="dialog"
         >
           <Icon name="sparkles" />
-          Ask Cyera
+          Ask Nel
         </button>
       </div>
     </header>

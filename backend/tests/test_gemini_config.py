@@ -145,3 +145,19 @@ def test_unconfigured_app_has_no_model_and_configured_missing_key_fails_closed(
     )
     with pytest.raises(ValueError, match="GEMINI_API_KEY"), TestClient(app):
         pass
+
+
+def test_dotenv_accepts_whitespace_around_assignments(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.config.REPO_DIR", tmp_path)
+    for name in ("GEMINI_API_KEY", "GEMINI_MODEL", "TYPESAFE_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text(
+        "# GEMINI_MODEL=ignored\n"
+        "  GEMINI_API_KEY = 'fixture-gemini-key'  \n"
+        'GEMINI_MODEL = "gemini-fixture"\n'
+        "TYPESAFE_API_KEY = fixture-typesafe-key\n"
+    )
+    settings = Settings.from_env()
+    assert settings.gemini_api_key == "fixture-gemini-key"
+    assert settings.gemini_model == "gemini-fixture"
+    assert settings.typesafe_api_key == "fixture-typesafe-key"

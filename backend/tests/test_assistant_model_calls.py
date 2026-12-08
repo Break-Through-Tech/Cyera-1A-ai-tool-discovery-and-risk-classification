@@ -328,12 +328,17 @@ def test_cancelled_model_request_closes_the_model_call_and_turn(stored):
 
 def test_migration_preserves_existing_turns_when_upgrading_from_phase_three(stored):
     engine, turn = stored
+    legacy_columns = [column for column in assistant_turns.c if column.name != "thread_id"]
+    legacy_query = select(*legacy_columns).where(assistant_turns.c.turn_id == turn.turn_id)
     with engine.begin() as connection:
+        before = connection.execute(legacy_query).mappings().one()
         config = Config()
         config.set_main_option("script_location", str(MIGRATIONS_DIR))
         config.attributes["connection"] = connection
         command.downgrade(config, "0005")
-    assert get_turn(engine, turn.turn_id) == turn
+    # Current store queries require thread_id, which did not exist in phase three.
+    with engine.connect() as connection:
+        assert connection.execute(legacy_query).mappings().one() == before
     migrate(engine)
     assert get_turn(engine, turn.turn_id) == turn
     assert list_model_calls(engine, turn.turn_id) == ((), 0)

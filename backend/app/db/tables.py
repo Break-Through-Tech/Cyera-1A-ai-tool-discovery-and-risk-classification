@@ -282,6 +282,7 @@ assistant_turns = Table(
     Column("completed_at", String),
     Column("answer", JSON(none_as_null=True)),
     Column("failure", JSON(none_as_null=True)),
+    Index("ix_assistant_turns_thread_id", "thread_id", "started_at"),
     CheckConstraint(
         "(status = 'running' AND completed_at IS NULL AND answer IS NULL AND failure IS NULL) OR "
         "(status = 'succeeded' AND completed_at IS NOT NULL AND answer IS NOT NULL AND failure IS NULL) OR "
