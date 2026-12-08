@@ -211,12 +211,13 @@
   font-size: 13px;
   border-radius: 28px 0 0 28px;
   position: relative;
-  transition: background 0.15s;
+  /* Switch the fill and curved edges together to avoid a violet flash. */
+  transition: none;
 }
 .workspace-nav svg {
   flex-shrink: 0;
 }
-.workspace-nav a:hover {
+.workspace-nav a:not([aria-current="page"]):hover {
   background: #ffffff10;
 }
 .workspace-nav a[aria-current="page"] {
