@@ -93,6 +93,7 @@ def _dotenv_value(path: Path, name: str) -> str | None:
     if not path.is_file():
         return None
     for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith(f"{name}="):
-            return line.split("=", 1)[1].strip().strip("'\"") or None
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == name:
+            return value.strip().strip("'\"") or None
     return None

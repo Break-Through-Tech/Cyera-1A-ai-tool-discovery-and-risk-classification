@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { useOpenEvidence } from "@/features/evidence/EvidencePanel";
 import { ApiError } from "@/lib/api/client";
@@ -106,6 +106,10 @@ export default function AssistantWorkspace({
   const submitQuestion = (question: string, briefing = false) => {
     const trimmed = question.trim();
     if (!trimmed || ask.isPending || !isAvailable) return;
+    // A typed question leaves the box right away so it visibly moves into
+    // the thinking card. It comes back if the request fails.
+    const typed = !briefing && trimmed === draft.trim() ? draft : "";
+    if (typed) setDraft("");
     ask.mutate(
       { question: trimmed, scope, briefing, threadId: activeThreadId },
       {
@@ -113,7 +117,9 @@ export default function AssistantWorkspace({
           setLatestTurn(turn);
           setSelectedTurnId(turn.turn_id);
           if (turn.thread_id) setActiveThreadId(turn.thread_id);
-          setDraft("");
+        },
+        onError: () => {
+          if (typed) setDraft((current) => current || typed);
         },
       },
     );
@@ -167,16 +173,11 @@ export default function AssistantWorkspace({
       )}
 
       {ask.isPending && (
-        <div className="assistant-turn-card" role="status" aria-live="polite">
-          <div className="assistant-turn-head">
-            <span className="preview-badge">Investigating…</span>
-            <p className="assistant-turn-question">{ask.variables?.question}</p>
-          </div>
-          <p className="assistant-turn-sub">
-            Querying stored findings, running bounded tools, and verifying
-            citations for {scopeSummary}.
-          </p>
-        </div>
+        <ThinkingCard
+          question={ask.variables?.question ?? ""}
+          briefing={ask.variables?.briefing ?? false}
+          scopeSummary={scopeSummary}
+        />
       )}
 
       {ask.isError && (
@@ -263,7 +264,9 @@ export default function AssistantWorkspace({
             placeholder={
               !isAvailable
                 ? "Assistant is not configured"
-                : activeThreadId
+                : ask.isPending
+                  ? "Working on your question…"
+                  : activeThreadId
                   ? "Ask a follow-up about these findings…"
                   : "What should I investigate first?"
             }
@@ -273,9 +276,13 @@ export default function AssistantWorkspace({
             type="submit"
             className="ui-button primary"
             disabled={!isAvailable || ask.isPending || !draft.trim()}
-            aria-label="Send question"
+            aria-label={ask.isPending ? "Waiting for the answer" : "Send question"}
           >
-            <Icon name="arrow" />
+            {ask.isPending ? (
+              <span className="assistant-spinner" aria-hidden="true" />
+            ) : (
+              <Icon name="arrow" />
+            )}
           </button>
         </div>
 
@@ -348,6 +355,89 @@ export default function AssistantWorkspace({
   );
 }
 
+/**
+ * Shown while POST /assistant/turns is running. The backend only answers
+ * once the whole turn is done, so this shows real elapsed time instead of
+ * fake progress steps.
+ */
+function ThinkingCard({
+  question,
+  briefing,
+  scopeSummary,
+}: {
+  question: string;
+  briefing: boolean;
+  scopeSummary: string;
+}) {
+  const [seconds, setSeconds] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    cardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
+
+  return (
+    <div
+      ref={cardRef}
+      className="assistant-turn-card assistant-thinking assistant-reveal"
+      aria-busy="true"
+    >
+      <div className="assistant-turn-head">
+        <div>
+          <p className="eyebrow">{briefing ? "Dataset briefing" : "Your question"}</p>
+          <h3 className="assistant-turn-question">{question}</h3>
+        </div>
+      </div>
+
+      <div className="assistant-thinking-row">
+        <span className="assistant-avatar assistant-thinking-avatar" aria-hidden="true">
+          <Icon name="sparkles" width={20} height={20} />
+        </span>
+        <div className="assistant-thinking-text">
+          <p role="status" aria-live="polite">
+            <strong>Investigating</strong>
+            <span className="assistant-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </p>
+          <p className="assistant-turn-sub">
+            Querying stored findings, running bounded tools and checking
+            citations for {scopeSummary}.
+          </p>
+        </div>
+        <span className="assistant-thinking-time" aria-hidden="true">
+          {seconds}s
+        </span>
+      </div>
+
+      <div className="assistant-skeleton" aria-hidden="true">
+        <span style={{ width: "92%" }} />
+        <span style={{ width: "78%" }} />
+        <span style={{ width: "85%" }} />
+        <span style={{ width: "54%" }} />
+      </div>
+
+      {seconds >= 20 && (
+        <p className="assistant-turn-sub">
+          Still working. Questions that need several lookups can take up to a
+          minute.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StatusPill({
   status,
 }: {
@@ -386,7 +476,7 @@ function TurnResultCard({
     Array.isArray(answer.findings);
 
   return (
-    <article className="assistant-turn-card">
+    <article className="assistant-turn-card assistant-reveal">
       <div className="assistant-turn-head">
         <div>
           <p className="eyebrow">

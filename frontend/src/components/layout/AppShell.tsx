@@ -31,7 +31,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         : pathname === "/tools"
           ? "Tools"
           : pathname === "/assistant"
-            ? "Ask Shubham"
+            ? "Ask Nel"
             : pathname === "/events"
               ? "Activity events"
               : pathname.includes("/applications/")
@@ -189,7 +189,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <header className="drawer-header">
           <div>
             <p className="eyebrow">Governance assistant</p>
-            <h2 id="assistant-dialog-title">Ask Shubham</h2>
+            <h2 id="assistant-dialog-title">Ask Nel</h2>
           </div>
           <button
             className="icon-button"
